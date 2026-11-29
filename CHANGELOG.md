@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.3](https://github.com/aevantec/litevue/compare/v0.6.2...v0.6.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **core:** upgrade custom elements inside template blocks before binding them ([#312](https://github.com/aevantec/litevue/issues/312)) ([704997d](https://github.com/aevantec/litevue/commit/704997dcad5a5546d2e96458c8c89f434e3db65a))
+* **plugins:** keep a node's sibling when morph meets a client-set id, and let custom elements keep attributes they own ([#313](https://github.com/aevantec/litevue/issues/313)) ([1577167](https://github.com/aevantec/litevue/commit/15771670309c4a3f8018cac660358ca011afca39))
+
 ## [0.6.2](https://github.com/aevantec/litevue/compare/v0.6.1...v0.6.2) (2026-11-19)
 
 
