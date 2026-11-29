@@ -337,7 +337,7 @@ const resolveTemplate = (el: Element, template: string) => {
       }
       return;
     }
-    el.appendChild(templateEl.content.cloneNode(true));
+    el.appendChild(el.ownerDocument.importNode(templateEl.content, true));
     return;
   }
   el.innerHTML = template;
