@@ -38,6 +38,13 @@ always use the attribute. So do `width` and `height` on `img`, `video`, `canvas`
 and `source`, as in Vue: their properties hold numbers, so `:width="'50%'"`
 would otherwise become `0`.
 
+A custom element has its properties once it is defined, so `:open="false"` or
+`:items="list"` reaches the property, including inside `<template v-if>` and
+`<template v-for>`. Define the element before calling `mount()`. An element
+defined later has no property by that name when the binding first runs, so the
+value is written as an attribute: `false` becomes `"false"`, and an array or
+object becomes a string.
+
 Some boolean attributes have a camel-cased property, so the lowercase name in
 markup does not match it: `readonly`, `novalidate`, `formnovalidate`,
 `allowfullscreen` and `playsinline`. These are set as an empty attribute when
