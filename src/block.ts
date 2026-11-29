@@ -37,9 +37,12 @@ export class Block {
       this.isFragment = true;
       (this.template = new DocumentFragment()).append(template.cloneNode(true));
     } else if (this.isFragment) {
-      this.template = (template as HTMLTemplateElement).content.cloneNode(
+      // template content is owned by an inert document, where custom elements
+      // never upgrade; importing it upgrades them before walk() binds
+      this.template = template.ownerDocument.importNode(
+        (template as HTMLTemplateElement).content,
         true
-      ) as DocumentFragment;
+      );
     } else {
       this.template = template.cloneNode(true) as Element;
     }
