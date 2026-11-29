@@ -97,6 +97,13 @@ position. Keys are only needed when the server reorders, removes from the
 middle or inserts at the front — for content edits and appends, position is
 enough.
 
+A live element can carry a key the server never sent, such as an `id` that a
+component generated on the client to connect a label to its field. When the
+server sends an unkeyed element with the same tag at that position, morph
+matches the two by position and patches the live one, so the elements after it
+keep their nodes, values and focus. The patch removes the client's `id`, since
+the server does not send it.
+
 ### A widget the client owns
 
 A chart, editor, map or player is created on the client and absent from every
@@ -127,6 +134,31 @@ morph(el, html, {
   preserve: (el) => el.id === 'chart',
 });
 ```
+
+### Attributes a custom element sets on itself
+
+A custom element often sets attributes on itself after it upgrades:
+`data-state`, `tabindex`, `popover`, `aria-*`. The server never sends them, so
+morph would remove them, and `showPopover()` throws once `popover` is gone. The
+element's class lists the attributes it owns in a static
+`morphOwnedAttributes`, as it lists `observedAttributes`:
+
+```js
+class MenuPanel extends HTMLElement {
+  static morphOwnedAttributes = ['data-state', 'popover'];
+
+  connectedCallback() {
+    this.setAttribute('popover', 'manual');
+    this.setAttribute('data-state', 'closed');
+  }
+}
+customElements.define('menu-panel', MenuPanel);
+```
+
+Morph neither sets nor removes a listed attribute, even when the server sends
+it. `'*'` keeps every attribute the server does not send, and still applies
+the ones it does. An element without the list follows the server, like any
+other element.
 
 ### Hooks
 
@@ -206,6 +238,7 @@ still carries the directives:
 | `v-text`, `v-html`, `v-pre`, `v-once` | Leaves that element's children alone |
 | An element with `v-if` or `v-for` | Leaves the whole containing element alone |
 | An element with `v-teleport` | Leaves the live element in its target alone, and removes it only when the server stops sending it |
+| A custom element whose class lists [`morphOwnedAttributes`](#attributes-a-custom-element-sets-on-itself) | Leaves the listed attributes alone; `'*'` keeps every attribute the server does not send |
 | Anything else | Patches it to match, and removes attributes the server dropped |
 
 - New elements are walked, so any `v-scope` they carry becomes live. Treat morphed HTML with the same care as anything you mount — see [Security](/start-here/security#morph-and-server-rendered-updates).

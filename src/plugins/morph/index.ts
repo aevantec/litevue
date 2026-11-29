@@ -146,6 +146,8 @@ const syncValues = (from: any, to: any, owned: Set<string>) => {
 const patchAttrs = (from: Element, to: Element, values?: boolean) => {
   const owned = boundAttrs(to);
   if ((from as any).__anchor) owned.add('style');
+  for (const name of (from.constructor as any).morphOwnedAttributes || [])
+    owned.add(name);
   if (values) syncValues(from, to, owned);
   const bound = Object((from as any).__bound);
 
@@ -302,7 +304,13 @@ const patchChildren = (
       } else {
         insert(newChild);
       }
-    } else if (oldChild && keyOf(oldChild) == null) {
+    } else if (
+      oldChild &&
+      (keyOf(oldChild) == null ||
+        // a key the server does not send, such as an id the client generated
+        (!wanted.has(keyOf(oldChild)) &&
+          (oldChild as Element).tagName === (newChild as Element).tagName))
+    ) {
       if (preserved(oldChild, opts) && !preserved(newChild, opts)) {
         oldChild = oldChild.nextSibling;
         continue;
