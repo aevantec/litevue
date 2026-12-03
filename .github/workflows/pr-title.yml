@@ -4,11 +4,11 @@ name: PR title
 # release-please reads to compute the next version. A title that doesn't parse
 # produces no release entry, silently — so it's checked here.
 #
-# pull_request_target is what lets this run on pull requests from forks. It is
-# safe here only because this workflow never checks out or executes PR code; do
-# not add a checkout step.
+# pull_request, not pull_request_target: the check reads only the title, so a
+# fork's read-only token is enough, and GitHub blocks pull_request_target on
+# public repositories by default since 2 December 2026.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
