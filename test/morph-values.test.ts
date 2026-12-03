@@ -71,6 +71,18 @@ describe('morph: values option', () => {
     expect($<HTMLSelectElement>('select').value).toBe('a');
   });
 
+  // an option checks its select for the '*' a v-bind object leaves, since the
+  // object binds the select, not the option
+  test('keeps the choice in a select bound with a v-bind object', async () => {
+    const markup = `<form v-scope="{ attrs: { name: 's' } }"><select v-bind="attrs"><option>a</option><option>b</option></select></form>`;
+    const { root, $ } = await mountApp(markup);
+    $<HTMLSelectElement>('select').value = 'b';
+
+    morph(root, markup, { values: true });
+
+    expect($<HTMLSelectElement>('select').value).toBe('b');
+  });
+
   test('leaves fields the client binds to their state', async () => {
     const markup = `<form v-scope="{ t: 'start', on: false, s: 'a' }">
         <input name="t" v-model="t">
