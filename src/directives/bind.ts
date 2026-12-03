@@ -150,7 +150,11 @@ const isHeld = (el: Element, key: string) =>
   el.localName.includes('-') &&
   !key.includes('-') &&
   !forceAttrRE.test(key) &&
-  (held.get(el)?.has(key) || (!(key in el) && el.constructor == HTMLElement));
+  (held.get(el)?.has(key) ||
+    (!(key in el) &&
+      // defined but not upgraded, such as a failed upgrade, is not held again
+      !customElements.get(el.localName) &&
+      el.constructor == HTMLElement));
 
 const hold = (el: Element, key: string, value: any) => {
   if (!held.has(el)) {
@@ -165,7 +169,12 @@ const hold = (el: Element, key: string, value: any) => {
       customElements.upgrade(el);
       values.forEach((value, key) => {
         if (key in el) el.removeAttribute(key);
-        setProp(el, key, value);
+        try {
+          setProp(el, key, value);
+        } catch {
+          // a property with only a getter keeps the attribute
+          setAttr(el, key, value);
+        }
       });
     });
     held.set(el, new Map());

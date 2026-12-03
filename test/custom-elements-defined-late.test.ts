@@ -163,4 +163,51 @@ describe('bindings on a custom element defined after mount', () => {
     expect(el.items).toEqual([1]);
     expect(el.hasAttribute('open')).toBe(false);
   });
+
+  test('an element whose upgrade fails is not held again', async () => {
+    const { name, el } = setup(':open="false"');
+    let calls = 0;
+    const whenDefined = customElements.whenDefined.bind(customElements);
+    customElements.whenDefined = (tag: string) => (calls++, whenDefined(tag));
+    const swallow = (e: ErrorEvent) => e.preventDefault();
+    window.addEventListener('error', swallow);
+    try {
+      customElements.define(
+        name,
+        class extends HTMLElement {
+          // throwing before super() leaves the element un-upgraded
+          // oxlint-disable-next-line constructor-super
+          constructor() {
+            throw Error('upgrade failed');
+          }
+        }
+      );
+      await settle();
+      await settle();
+    } finally {
+      customElements.whenDefined = whenDefined;
+      window.removeEventListener('error', swallow);
+    }
+
+    expect(calls).toBe(0);
+    expect(el.getAttribute('open')).toBe('false');
+  });
+
+  test('a property with only a getter keeps the attribute, and the other values apply', async () => {
+    const { name, el } = setup(`:label="'Save'" :items="[1]"`);
+
+    customElements.define(
+      name,
+      class extends HTMLElement {
+        items: unknown = undefined;
+        get label() {
+          return this.getAttribute('label');
+        }
+      }
+    );
+    await settle();
+
+    expect(el.getAttribute('label')).toBe('Save');
+    expect(el.items).toEqual([1]);
+  });
 });
