@@ -51,6 +51,7 @@ export const focus: Plugin = (app) => {
   app.directive('trap', ({ el, get, effect }) => {
     let active = false;
     let prevFocus: Element | null = null;
+    let prevField: Element | null = null;
 
     const tabbables = () =>
       [...el.querySelectorAll<HTMLElement>(FOCUSABLE)]
@@ -71,7 +72,7 @@ export const focus: Plugin = (app) => {
       }
       const first = els[0];
       const last = els[els.length - 1];
-      const current = document.activeElement;
+      const current = (el.getRootNode() as Document).activeElement;
       if (!el.contains(current)) {
         e.preventDefault();
         first.focus();
@@ -92,16 +93,19 @@ export const focus: Plugin = (app) => {
       active = false;
       traps.splice(traps.indexOf(el), 1);
       document.removeEventListener('keydown', onKeydown, true);
-      if (prevFocus && (prevFocus as HTMLElement).focus) {
-        (prevFocus as HTMLElement).focus();
-      }
+      // a component may have replaced its field meanwhile; focus the component
+      const target = prevField?.isConnected ? prevField : prevFocus;
+      (target as HTMLElement | null)?.focus?.();
     };
 
     effect(() => {
       const on = !!get();
       if (on && !active) {
         active = true;
-        prevFocus = document.activeElement;
+        prevFocus = prevField = document.activeElement;
+        // inside a shadow root, document.activeElement is the host, not the field
+        while (prevField?.shadowRoot?.activeElement)
+          prevField = prevField.shadowRoot.activeElement;
         traps.splice(traps.findIndex((t) => el.contains(t)) >>> 0, 0, el);
         document.addEventListener('keydown', onKeydown, true);
         Promise.resolve().then(() => {

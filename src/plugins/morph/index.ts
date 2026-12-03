@@ -386,7 +386,11 @@ export const morph = (
  * observable in a real browser — jsdom does not blur on move.
  */
 const captureFocus = () => {
-  const active = document.activeElement as HTMLElement | null;
+  const host = document.activeElement as HTMLElement | null;
+  let active = host;
+  // inside a shadow root, document.activeElement is the host, not the field
+  while (active?.shadowRoot?.activeElement)
+    active = active.shadowRoot.activeElement as HTMLElement;
   if (!active || active === document.body) return () => {};
   const field = active as HTMLInputElement;
   let start: number | null = null;
@@ -397,8 +401,11 @@ const captureFocus = () => {
   } catch {}
 
   return () => {
-    if (active === document.activeElement || !active.isConnected) return;
-    active.focus();
+    // a component may have rebuilt its shadow content while it moved
+    const target = field.isConnected ? field : host!;
+    const root = target.getRootNode() as Document;
+    if (root.activeElement === target || !target.isConnected) return;
+    target.focus();
     if (start !== null) {
       try {
         field.setSelectionRange(start, end);

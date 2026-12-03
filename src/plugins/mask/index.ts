@@ -40,7 +40,10 @@ export const mask: Plugin = (app) => {
       const masked = format(value, exp, !type?.startsWith('del'));
       if (masked === value) return false;
       input.value = masked;
-      if (at != null && document.activeElement === input) {
+      if (
+        at != null &&
+        (input.getRootNode() as Document).activeElement === input
+      ) {
         let to = format(value.slice(0, at), exp).length;
         if (!to || !type?.endsWith('Backward'))
           while (to < masked.length && !tokens[exp[to]]) to++;
