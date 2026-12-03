@@ -135,7 +135,13 @@ export const model: Directive<
       const curVal = el.value;
       // `input.value = undefined` would show the text "undefined"
       const newVal = get() ?? '';
-      if (document.activeElement === el && resolveValue(curVal) === newVal) {
+      // the root's active element is inside el while a wrapper's control has
+      // focus, and is not the outer host inside a shadow root; unlike
+      // :focus-within, it stays set while the window is in the background
+      if (
+        el.contains((el.getRootNode() as Document).activeElement) &&
+        resolveValue(curVal) === newVal
+      ) {
         return;
       }
       if (curVal !== newVal) {
@@ -175,12 +181,14 @@ const getCheckboxValue = (
   return key in el ? el[key] : checked;
 };
 
+// currentTarget is the v-model element, which reads the flag; target may be
+// a wrapper's inner control
 const onCompositionStart = (e: Event) => {
-  (e.target as any).composing = true;
+  (e.currentTarget as any).composing = true;
 };
 
 const onCompositionEnd = (e: Event) => {
-  const target = e.target as any;
+  const target = e.currentTarget as any;
   if (target.composing) {
     target.composing = false;
     trigger(target, 'input');

@@ -67,6 +67,7 @@ so the model receives the masked string.
 - `<input type="number">` casts to a number without needing `.number`. Clearing it writes `''`, as in Vue, not `0`.
 - Writes are batched with every other reactive update. Read the DOM after [`$nextTick`](/magics/next-tick).
 - `.fill` only seeds when the model is `null`, `undefined` or an empty string — it never overwrites existing state. A radio seeds only when it is checked, and a select whose selected option has an empty `value`, such as a placeholder, seeds nothing. An empty array is not empty for `.fill`, so a checkbox group or multiple select that starts as `[]` is not seeded; a multiple select that starts as `null` is seeded with the array of its selected options.
+- While a text field has focus, `.trim` and `.number` leave what the user is typing as it is, and the model waits for an IME composition to end. This also holds for a custom element whose own `value` comes from an input inside it, such as `<my-field v-model.trim="name"><input /></my-field>`, and for fields inside a shadow root.
 - A pending `.debounce` is cancelled when the region unmounts, so a late write cannot land on a torn-down scope.
 - Radios and checkboxes re-sync whenever the model changes, and when their bound `:value` changes. A select re-syncs when its options change, so options rendered after the model, such as from a request, still show the selected value.
 
