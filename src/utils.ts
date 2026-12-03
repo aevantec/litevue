@@ -13,3 +13,12 @@ export const listen = (
   el.addEventListener(event, handler, options);
   return () => el.removeEventListener(event, handler, options);
 };
+
+const DEFAULT_TIMING_MS = 250;
+
+// the milliseconds after a dash, as in .debounce-500, else 250; null when the
+// key is not the modifier re matches
+export const timingOf = (re: RegExp, key: string) => {
+  const m = re.exec(key);
+  return m && (m[1] ? +m[1] : DEFAULT_TIMING_MS);
+};

@@ -1,6 +1,6 @@
 import { isArray, looseEqual, looseIndexOf, looseToNumber } from '@vue/shared';
 import { Directive } from '.';
-import { listen } from '../utils';
+import { listen, timingOf } from '../utils';
 import { warnOnce } from '../warn';
 
 export const model: Directive<
@@ -105,9 +105,8 @@ export const model: Directive<
     let write = assign;
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
     for (const key in modifiers || {}) {
-      const m = /^debounce(?:-(\d+))?$/.exec(key);
-      if (m) {
-        const ms = m[1] ? +m[1] : 250;
+      const ms = timingOf(/^debounce(?:-(\d+))?$/, key);
+      if (ms != null) {
         write = (val: any) => {
           clearTimeout(debounceTimer);
           debounceTimer = setTimeout(assign, ms, val);

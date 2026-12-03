@@ -3,11 +3,11 @@ import {
   reactive,
   ReactiveEffectRunner,
 } from '@vue/reactivity';
-import { hasOwn, remove } from '@vue/shared';
+import { hasOwn } from '@vue/shared';
 import { Block } from './block';
 import { Directive } from './directives';
 import { createId, createWatch } from './magics';
-import { queueJob, stampJob, stopEffect } from './scheduler';
+import { queueJob, releaseEffect, stampJob } from './scheduler';
 import { inOnce, withOnce } from './walk';
 import { own } from './ownership';
 export interface Context {
@@ -54,10 +54,7 @@ export const createContext = (parent?: Context): Context => {
         rawEffect(fn, { scheduler: () => queueJob(e), lazy: true })
       );
       ctx.effects.push(e);
-      own(() => {
-        stopEffect(e);
-        remove(ctx.effects, e);
-      });
+      own(() => releaseEffect(ctx.effects, e));
       e();
       return e;
     },

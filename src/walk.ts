@@ -14,7 +14,7 @@ import { checkAttr } from './utils';
 import { ref } from './directives/ref';
 import { Context, createScopedContext } from './context';
 import { registerScope } from './devtools';
-import { disposeSubtree, own, setOwner } from './ownership';
+import { addCleanup, disposeSubtree, setOwner } from './ownership';
 import { describeEl, handleError } from './errors';
 import { deferScope } from './lazy';
 import { DOCUMENT_FRAGMENT_NODE, ELEMENT_NODE, TEXT_NODE } from './dom';
@@ -23,17 +23,6 @@ const dirRE = /^(?:v-|:|@)/;
 const modifierRE = /\.([\w-]+)/g;
 
 export let inOnce = false;
-
-const addCleanup = (ctx: Context, cleanup: () => void, node?: Node) => {
-  ctx.cleanups.push(cleanup);
-  own(() => {
-    const i = ctx.cleanups.indexOf(cleanup);
-    if (i > -1) {
-      ctx.cleanups.splice(i, 1);
-      cleanup();
-    }
-  }, node);
-};
 
 export const withOnce = (once: boolean, fn: () => unknown) => {
   const previous = inOnce;
