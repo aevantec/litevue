@@ -40,10 +40,12 @@ would otherwise become `0`.
 
 A custom element has its properties once it is defined, so `:open="false"` or
 `:items="list"` reaches the property, including inside `<template v-if>` and
-`<template v-for>`. Define the element before calling `mount()`. An element
-defined later has no property by that name when the binding first runs, so the
-value is written as an attribute: `false` becomes `"false"`, and an array or
-object becomes a string.
+`<template v-for>`. A binding on a custom element that is not defined yet, such
+as one whose script loads after `mount()`, is held and set as a property once
+the element is defined. Until then, a string, a number or `true` is also
+written as an attribute, so a tag that is never defined keeps it; `false`, an
+array and an object are not. A hyphenated name such as `aria-label` or
+`data-state` is always an attribute.
 
 Some boolean attributes have a camel-cased property, so the lowercase name in
 markup does not match it: `readonly`, `novalidate`, `formnovalidate`,
