@@ -135,9 +135,13 @@ export const model: Directive<
       const curVal = el.value;
       // `input.value = undefined` would show the text "undefined"
       const newVal = get() ?? '';
-      // :focus-within also holds while a wrapper's inner control has focus,
-      // and inside a shadow root, where document.activeElement is the host
-      if (el.matches(':focus-within') && resolveValue(curVal) === newVal) {
+      // the root's active element is inside el while a wrapper's control has
+      // focus, and is not the outer host inside a shadow root; unlike
+      // :focus-within, it stays set while the window is in the background
+      if (
+        el.contains((el.getRootNode() as Document).activeElement) &&
+        resolveValue(curVal) === newVal
+      ) {
         return;
       }
       if (curVal !== newVal) {
