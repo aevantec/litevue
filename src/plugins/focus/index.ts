@@ -48,7 +48,7 @@ export const focus: Plugin = (app) => {
     let active = false;
     let prevFocus: Element | null = null;
 
-    const focusables = () =>
+    const tabbables = () =>
       [...el.querySelectorAll<HTMLElement>(FOCUSABLE)]
         .filter(
           (e: any) =>
@@ -60,7 +60,7 @@ export const focus: Plugin = (app) => {
 
     const onKeydown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || traps.at(-1) !== el) return;
-      const els = focusables();
+      const els = tabbables();
       if (!els.length) {
         e.preventDefault();
         return;
@@ -100,7 +100,7 @@ export const focus: Plugin = (app) => {
         document.addEventListener('keydown', onKeydown, true);
         Promise.resolve().then(() => {
           if (active && traps.at(-1) === el)
-            (focusables()[0] || (el as HTMLElement)).focus();
+            (tabbables()[0] || (el as HTMLElement)).focus();
         });
       } else if (!on && active) {
         release();

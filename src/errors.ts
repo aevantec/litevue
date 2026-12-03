@@ -26,7 +26,7 @@ export interface ErrorInfo {
 
 export type ErrorHandler = (err: unknown, info: ErrorInfo) => void;
 
-const distance = (a: string, b: string): number => {
+const levenshtein = (a: string, b: string): number => {
   const m = a.length;
   const n = b.length;
   if (!m || !n) return m || n;
@@ -67,7 +67,7 @@ const suggestName = (err: unknown, scope?: Record<string, any>) => {
   let best: string | undefined;
   let bestScore = Infinity;
   for (const name of candidates) {
-    const d = distance(missing.toLowerCase(), name.toLowerCase());
+    const d = levenshtein(missing.toLowerCase(), name.toLowerCase());
     if (d < bestScore) {
       bestScore = d;
       best = name;

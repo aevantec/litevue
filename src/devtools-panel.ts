@@ -177,10 +177,10 @@ const switchTab = (tab: 'Elements' | 'Stores') => {
   renderTree();
 };
 
-const CALLEE = /^\s*([A-Za-z_$][\w$]*)\s*\(/;
+const COMPONENT_CALL_RE = /^\s*([A-Za-z_$][\w$]*)\s*\(/;
 
 const componentOf = (el: Element) => {
-  const callee = CALLEE.exec(devtools.exps.get(el) || '')?.[1];
+  const callee = COMPONENT_CALL_RE.exec(devtools.exps.get(el) || '')?.[1];
   return callee && devtools.components?.has(callee) ? callee : undefined;
 };
 
@@ -381,7 +381,7 @@ const addNode = (
   depth: number,
   cls: string,
   ancestors: unknown[],
-  ro?: boolean,
+  readOnly?: boolean,
   label = key
 ) => {
   let v: any, threw;
@@ -393,7 +393,7 @@ const addNode = (
   const row = h('div', cls);
   row.style.paddingLeft = 8 + depth * 14 + 'px';
   const desc = descriptorOf(container, key);
-  ro ||= isReadOnly(desc);
+  readOnly ||= isReadOnly(desc);
 
   if (v !== null && typeof v === 'object') {
     const circular = ancestors.indexOf(v) > -1;
@@ -430,7 +430,7 @@ const addNode = (
           depth + 1,
           cls,
           ancestors.concat([v]),
-          ro || coll,
+          readOnly || coll,
           names ? names[+k] : k
         );
       }
@@ -442,7 +442,7 @@ const addNode = (
   row.appendChild(h('span', 'key', label));
   if (typeof v === 'function') {
     row.appendChild(h('span', 'preview', 'ƒ'));
-  } else if (threw || ro) {
+  } else if (threw || readOnly) {
     row.appendChild(h('span', 'preview', threw ? '(threw)' : fmt(v)));
   } else if (typeof v === 'boolean') {
     row.appendChild(h('span', 'bool', String(v)));

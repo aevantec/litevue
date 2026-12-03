@@ -47,7 +47,7 @@ const setName = (el: HTMLElement | undefined, name: string, on: boolean) => {
   el.style.setProperty('anchor-name', ((el as any).__anchor = names.join()));
 };
 
-const place = (
+const placeWithoutAnchorPositioning = (
   float: HTMLElement,
   target: Element,
   placement: string,
@@ -155,7 +155,7 @@ export const popover: Plugin = (app) => {
 
     const update = () => {
       if (target && (!float.popover || float.matches(':popover-open'))) {
-        place(float, target, placement, gap);
+        placeWithoutAnchorPositioning(float, target, placement, gap);
       }
     };
     effect(() => {

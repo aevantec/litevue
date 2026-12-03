@@ -69,12 +69,12 @@ const nearestCtx = (node: Node | null): Context | undefined => {
   }
 };
 
-const ctxIn = (n: any): Context | undefined =>
-  n.__ctx || [...(n.children || [])].map(ctxIn).find(Boolean);
+const firstCtxWithin = (n: any): Context | undefined =>
+  n.__ctx || [...(n.children || [])].map(firstCtxWithin).find(Boolean);
 const release = (node: Node, ctx: Context | undefined) =>
-  (ctx || ctxIn(node))?.dispose?.(node);
+  (ctx || firstCtxWithin(node))?.dispose?.(node);
 
-const boundAttrs = (to: Element) => {
+const clientOwnedAttrs = (to: Element) => {
   const owned = new Set<string>();
   // the user opens and closes these; showModal() sets open on a dialog too
   if (to.matches('details,dialog')) owned.add('open');
@@ -105,7 +105,7 @@ const isBlockRoot = (el: Element) =>
   el.hasAttribute('v-else') ||
   el.hasAttribute('v-else-if');
 
-const ownsChildren = (to: Element) => {
+const clientRendersChildren = (to: Element) => {
   if (
     to.hasAttribute('v-text') ||
     to.hasAttribute('v-html') ||
@@ -124,7 +124,7 @@ const ownsChildren = (to: Element) => {
 const FIELD_PROPS = ['Value', 'Checked', 'Selected'];
 
 const syncValues = (from: any, to: any, owned: Set<string>) => {
-  const ctl = boundAttrs(to.closest('select') || to);
+  const ctl = clientOwnedAttrs(to.closest('select') || to);
   if (
     owned.has('*') ||
     ctl.has('*') ||
@@ -144,7 +144,7 @@ const syncValues = (from: any, to: any, owned: Set<string>) => {
 };
 
 const patchAttrs = (from: Element, to: Element, values?: boolean) => {
-  const owned = boundAttrs(to);
+  const owned = clientOwnedAttrs(to);
   if ((from as any).__anchor) owned.add('style');
   for (const name of (from.constructor as any).morphOwnedAttributes || [])
     owned.add(name);
@@ -203,7 +203,7 @@ const patchNode = (
     a.innerHTML = b.innerHTML;
   // Not Object.hasOwn, which raises the browser floor
   if (
-    !ownsChildren(b) &&
+    !clientRendersChildren(b) &&
     !Object.getOwnPropertyDescriptor(
       Object((a as any).__ctx?.scope),
       '$template'

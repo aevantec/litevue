@@ -11,12 +11,12 @@ export const ref: Directive = ({
   get,
   effect,
 }) => {
-  const refs = toRaw($refs);
+  const rawRefs = toRaw($refs);
   let prevRef: any;
   effect(() => {
     const ref = get();
     if (import.meta.env.DEV) {
-      const existing = hasOwn(refs, ref) && refs[ref];
+      const existing = hasOwn(rawRefs, ref) && rawRefs[ref];
       if (
         existing &&
         existing !== el &&
@@ -32,12 +32,12 @@ export const ref: Directive = ({
       }
     }
     $refs[ref] = el;
-    if (prevRef && ref !== prevRef && refs[prevRef] === el) {
+    if (prevRef && ref !== prevRef && rawRefs[prevRef] === el) {
       delete $refs[prevRef];
     }
     prevRef = ref;
   });
   return () => {
-    refs[prevRef] === el && delete $refs[prevRef];
+    rawRefs[prevRef] === el && delete $refs[prevRef];
   };
 };

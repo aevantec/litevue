@@ -75,7 +75,7 @@ export const hide = (scope: any, key: string, value: any) =>
 export const createScopedContext = (
   ctx: Context,
   data = {},
-  isRow?: boolean
+  skipMethodBinding?: boolean
 ): Context => {
   const parentScope = ctx.scope;
   const mergedScope = Object.create(parentScope);
@@ -101,7 +101,7 @@ export const createScopedContext = (
   };
   hide(mergedScope, '$watch', createWatch(scopedCtx));
   hide(mergedScope, '$id', createId());
-  if (!isRow) bindContextMethods(reactiveProxy, mergedScope);
+  if (!skipMethodBinding) bindContextMethods(reactiveProxy, mergedScope);
   return scopedCtx;
 };
 

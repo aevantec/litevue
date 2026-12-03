@@ -14,7 +14,8 @@ export type EvalMeta = Pick<ErrorInfo, 'source' | 'el'> & {
   expression?: string;
 };
 
-const unwrap = (exp: string) => exp.replace(/^return\(([^]*)\)$/, '$1');
+const stripReturnWrapper = (exp: string) =>
+  exp.replace(/^return\(([^]*)\)$/, '$1');
 
 export const evaluate = (scope: any, exp: string, el?: Node, meta?: EvalMeta) =>
   execute(scope, `return(${exp})`, el, meta);
@@ -38,7 +39,7 @@ export const execute = (
   } catch (e) {
     handleError(e, {
       phase: 'expression',
-      expression: meta?.expression ?? unwrap(exp),
+      expression: meta?.expression ?? stripReturnWrapper(exp),
       source: meta?.source,
       el: meta?.el ?? el,
       scope,
@@ -52,7 +53,7 @@ const toFunction = (exp: string, el?: Node, meta?: EvalMeta): Function => {
   } catch (e) {
     handleError(e, {
       phase: 'compile',
-      expression: meta?.expression ?? unwrap(exp),
+      expression: meta?.expression ?? stripReturnWrapper(exp),
       source: meta?.source,
       el: meta?.el ?? el,
     });
