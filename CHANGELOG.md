@@ -3,6 +3,15 @@
 ## [0.6.4](https://github.com/aevantec/litevue/compare/v0.6.3...v0.6.4) (2026-12-03)
 
 
+### Behaviour changes
+
+None of these is breaking, but each changes what a page shows or receives:
+
+* The Safari floor rises from 14 to 14.1, as the core now uses `WeakRef`. Chrome, Edge and Firefox floors are unchanged ([#322](https://github.com/aevantec/litevue/issues/322))
+* Before a custom element is defined, a bound `false`, array or object is no longer written as an attribute. Strings, numbers and `true` still are, so a tag that is never defined keeps them. Once the tag is defined, an attribute written meanwhile is removed if the element has a property by that name, and the value is set as that property ([#322](https://github.com/aevantec/litevue/issues/322))
+* When a tag is defined, an element bound before then is upgraded even if it is no longer in the document, such as a removed `v-if` branch, so its constructor runs ([#322](https://github.com/aevantec/litevue/issues/322))
+
+
 ### Bug Fixes
 
 * **directives:** hold bindings on a custom element until it is defined ([#322](https://github.com/aevantec/litevue/issues/322)) ([66af098](https://github.com/aevantec/litevue/commit/66af098d2609640958cd4cdeda5e1781ef8fb7d1))
