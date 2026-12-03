@@ -116,9 +116,10 @@ The puzzle-piece button in the panel bar opens the **plugins view**, which
 lists each [`app.use()`](/globals/create-app#the-app-instance) in install order. Its tooltip
 shows the count.
 
-- Each row shows the directives and magics the plugin registered, such as
-  `v-focus v-trap` or `$morph`. A plugin is identified by these rather than by
-  name, because minified builds have no function names.
+- Each row shows the plugin's function name, or `plugin N` for an object-form
+  or anonymous plugin, followed by the directives and magics it registered,
+  such as `v-focus v-trap` or `$morph`. In minified code the name may be
+  meaningless, so the registrations are the reliable guide.
 - **no teardown** marks a plugin that returned no cleanup function. Most
   plugins only register directives and need none. It matters for a plugin that
   adds page-wide listeners or timers, which a full `unmount()` cannot then
@@ -132,13 +133,14 @@ shows the count.
 - The **layout** menu in the header offers four layouts: **floating**,
   **docked to the left** or **to the right** at full height, and **docked to
   the bottom** at full width. Its button shows the current layout's icon.
-- The panel **drags** by its header. It **resizes** by a handle on the edge that
+- Floating, the panel **drags** by its header. It **resizes** by a handle on the edge that
   moves in each layout: a corner when floating, the right edge when docked to
   the left, the top edge when docked to the bottom, and the left edge when
   docked to the right. Floating, the corner follows the pointer and the header
   stays where it is.
 - Each layout keeps its own size. Both dimensions are bounded, no smaller than
-  320&nbsp;×&nbsp;320 and no larger than the viewport.
+  320&nbsp;×&nbsp;320 and no larger than the viewport less a 12px margin on
+  each side.
 - The **theme** menu offers dark, light and system; system follows the
   operating system's setting as it changes.
 - Both menus work from the keyboard: the arrow keys move between options,

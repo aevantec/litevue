@@ -22,7 +22,10 @@ Listen to the special `mounted` and `unmounted` events on any element:
 Combine with [`$watch`](/magics/watch) to react to state from a lifecycle hook:
 
 ```html
-<div v-scope="{ count: 0 }" @mounted="$watch('count', (v) => save(v))"></div>
+<div
+  v-scope="{ count: 0, save(v) { localStorage.setItem('count', v) } }"
+  @mounted="$watch('count', (v) => save(v))"
+></div>
 ```
 
 ::: info Deprecated aliases

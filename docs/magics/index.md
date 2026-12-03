@@ -49,8 +49,10 @@ through `this`:
 }
 ```
 
-`$el` and `$dispatch` are the exception: they belong to the directive that is
-running, so pass them in when a method needs them — `@click="save($el)"`.
+`$el`, `$dispatch` and `$data` are the exception. `$el` and `$dispatch` belong
+to the directive that is running, so pass them in when a method needs them —
+`@click="save($el)"`. `$data` is not needed in a method: `this` is already the
+scope it refers to.
 
 ::: warning Reserved names
 Every scope defines these names, plus the internal `$s`. Do not use them as keys

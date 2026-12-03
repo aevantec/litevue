@@ -67,6 +67,9 @@ This also restores petite-vue code written for v0.3 and earlier, which used the 
 - The compiled-expression cache is bounded, so a page that morphs in server HTML with per-record data does not grow it for its whole life.
 - A `Map`, `Set`, `WeakMap` or `WeakSet` in state is no longer tracked, because its reactivity support is left out of the build for size. petite-vue tracks them, so a page that calls `set.add()` or `map.set()` and expects the page to update stops updating, without an error. Assign a new collection instead, as in `this.tags = new Set([...this.tags, tag])`, or use an array or a plain object; see [reactive()](/globals/reactive#behavior).
 - A `<select multiple>` model must be an array. petite-vue also reads a `Set`; LiteVue selects nothing for one and warns in the development build, since a `Set` cannot update reactively here. Convert with `[...set]`.
+- A binding on a custom element defined after `mount()` is held and set as a property once the element is defined; petite-vue writes an attribute, so `false` becomes `"false"`, which a boolean property reads as on, and an object becomes `"[object Object]"`.
+- Custom elements inside `<template v-if>` and `<template v-for>` are upgraded before their bindings run, so `:prop` reaches the property; petite-vue binds them first and writes attributes.
+- `v-model.trim`, `.number` and IME input leave what the user is typing alone when `v-model` is on an element that wraps its input, such as `<my-field v-model.trim="name"><input /></my-field>`, and inside a shadow root; petite-vue rewrites the field as the user types.
 - Reserved scope keys grew: `$store`, `$watch`, `$id`, `$root` join `$refs` / `$nextTick` / `$s`. Rename any conflicting data properties.
 
 ## Everything new is opt-in
