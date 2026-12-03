@@ -126,3 +126,65 @@ describe.each(hosts)('focus checks %s', (_, makeHost) => {
     app.unmount();
   });
 });
+
+// a component that rebuilds its shadow content whenever it is connected,
+// and hands focus to its button through delegatesFocus
+class TestRerender extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open', delegatesFocus: true });
+  }
+  connectedCallback() {
+    this.rerender();
+  }
+  rerender() {
+    this.shadowRoot!.innerHTML = '<button>inner</button>';
+  }
+}
+customElements.define('test-rerender', TestRerender);
+
+describe('a focused field its component replaced', () => {
+  test('v-trap returns focus to the component when the field is gone', async () => {
+    const { el, app } = await mountIn(
+      hosts[0][1](),
+      '<div v-scope="{ on: false }"><test-rerender id="opener"></test-rerender><div v-trap="on"><button id="inside">inside</button></div></div>',
+      [focus]
+    );
+    const opener = el.querySelector('#opener') as TestRerender;
+    const scope = devtools.getScope(opener)!;
+    opener.shadowRoot!.querySelector('button')!.focus();
+
+    scope.on = true;
+    await nextTick();
+    await tick(5);
+    opener.rerender();
+    scope.on = false;
+    await nextTick();
+    await tick(5);
+
+    expect(document.activeElement).toBe(opener);
+    expect(opener.shadowRoot!.activeElement).toBe(
+      opener.shadowRoot!.querySelector('button')
+    );
+    app.unmount();
+  });
+
+  test('morph refocuses the component when moving it replaced the field', async () => {
+    const { el } = await mountIn(
+      hosts[0][1](),
+      '<ul id="r"><li id="a">a</li><li id="b"><test-rerender></test-rerender></li></ul>',
+      [morphPlugin]
+    );
+    const component = el.querySelector('test-rerender') as TestRerender;
+    component.shadowRoot!.querySelector('button')!.focus();
+
+    morph(
+      el.querySelector('#r')!,
+      '<ul id="r"><li id="b"><test-rerender></test-rerender></li><li id="a">a</li></ul>'
+    );
+    await tick(5);
+
+    expect(el.querySelector('test-rerender')).toBe(component);
+    expect(document.activeElement).toBe(component);
+  });
+});
