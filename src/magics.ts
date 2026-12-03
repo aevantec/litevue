@@ -1,7 +1,7 @@
 import { pauseTracking, resetTracking } from '@vue/reactivity';
-import { hasChanged, remove } from '@vue/shared';
+import { hasChanged } from '@vue/shared';
 import type { Context } from './context';
-import { stopEffect } from './scheduler';
+import { releaseEffect } from './scheduler';
 
 let uid = 0;
 
@@ -43,8 +43,5 @@ export const createWatch =
       }
       init = true;
     });
-    return () => {
-      stopEffect(runner);
-      remove(ctx.effects, runner);
-    };
+    return () => releaseEffect(ctx.effects, runner);
   };

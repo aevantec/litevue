@@ -49,10 +49,10 @@ export const mask: Plugin = (app) => {
       return true;
     };
     el.addEventListener('input', apply);
-    const dirty = apply();
+    const formattedOnMount = apply();
     let live = true;
     Promise.resolve().then(() => {
-      if (live && (apply() || dirty)) {
+      if (live && (apply() || formattedOnMount)) {
         el.dispatchEvent(new Event('input'));
         el.dispatchEvent(new Event('change'));
       }

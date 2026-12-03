@@ -1,4 +1,5 @@
 import { stop, type ReactiveEffectRunner } from '@vue/reactivity';
+import { remove } from '@vue/shared';
 import { emitFlush } from './devtools';
 import { handleError } from './errors';
 
@@ -7,6 +8,14 @@ const stopped = new WeakSet<object>();
 export const stopEffect = (runner: ReactiveEffectRunner) => {
   stopped.add(runner);
   if (runner.effect) stop(runner);
+};
+
+export const releaseEffect = (
+  effects: ReactiveEffectRunner[],
+  runner: ReactiveEffectRunner
+) => {
+  stopEffect(runner);
+  remove(effects, runner);
 };
 
 export type Job = Function & { i?: number };
@@ -19,6 +28,19 @@ const p = Promise.resolve();
 const MAX_RUNS = 100;
 
 export const nextTick = (fn?: () => void): Promise<void> => p.then(fn);
+
+// runs fn once the current walk has bound everything, unless the returned
+// teardown ran first; fn's result is dropped, so a rejected promise it
+// returns stays with its own handler
+export const afterWalk = (fn: () => void) => {
+  let live = true;
+  nextTick(() => {
+    if (live) fn();
+  });
+  return () => {
+    live = false;
+  };
+};
 
 export const stampJob = <T extends Job>(job: T) => ((job.i = uid++), job);
 

@@ -1,3 +1,5 @@
+import { TEXT_NODE } from './dom';
+
 export type ErrorPhase =
   /** evaluating a directive's expression, or a text interpolation */
   | 'expression'
@@ -26,7 +28,10 @@ export interface ErrorInfo {
 
 export type ErrorHandler = (err: unknown, info: ErrorInfo) => void;
 
-const distance = (a: string, b: string): number => {
+// a suggestion may differ by one edit for every three characters typed
+const CHARS_PER_EDIT = 3;
+
+const levenshtein = (a: string, b: string): number => {
   const m = a.length;
   const n = b.length;
   if (!m || !n) return m || n;
@@ -67,13 +72,13 @@ const suggestName = (err: unknown, scope?: Record<string, any>) => {
   let best: string | undefined;
   let bestScore = Infinity;
   for (const name of candidates) {
-    const d = distance(missing.toLowerCase(), name.toLowerCase());
+    const d = levenshtein(missing.toLowerCase(), name.toLowerCase());
     if (d < bestScore) {
       bestScore = d;
       best = name;
     }
   }
-  const limit = Math.max(1, Math.floor(missing.length / 3));
+  const limit = Math.max(1, Math.floor(missing.length / CHARS_PER_EDIT));
   return best && bestScore <= limit
     ? { missing, suggestion: best }
     : { missing };
@@ -82,7 +87,7 @@ const suggestName = (err: unknown, scope?: Record<string, any>) => {
 export const describeEl = (el?: Node): string | undefined => {
   if (!el) return;
   if (!(el instanceof Element)) {
-    return el.nodeType === 3
+    return el.nodeType === TEXT_NODE
       ? `text node "${el.nodeValue?.trim().slice(0, 40)}"`
       : undefined;
   }

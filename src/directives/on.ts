@@ -1,6 +1,7 @@
 import { Directive } from '.';
 import { hyphenate } from '@vue/shared';
-import { nextTick } from '../scheduler';
+import { afterWalk } from '../scheduler';
+import { timingOf } from '../utils';
 import { warnOnce } from '../warn';
 import { EVAL_CACHE_LIMIT } from '../eval';
 
@@ -92,13 +93,7 @@ export const on: Directive = ({ el, get, exp, arg, modifiers }) => {
     );
   }
   if (arg === 'mounted' || arg === 'vue:mounted') {
-    let live = true;
-    nextTick(() => {
-      if (live) handler();
-    });
-    return () => {
-      live = false;
-    };
+    return afterWalk(() => handler());
   } else if (arg === 'unmounted' || arg === 'vue:unmounted') {
     return () => handler();
   }
@@ -113,24 +108,22 @@ export const on: Directive = ({ el, get, exp, arg, modifiers }) => {
 
     let invoke = handler;
     for (const key in modifiers) {
-      let m = /^debounce(?:-(\d+))?$/.exec(key);
-      if (m) {
+      const debounceMs = timingOf(/^debounce(?:-(\d+))?$/, key);
+      if (debounceMs != null) {
         const fn = invoke;
-        const ms = m[1] ? +m[1] : 250;
         invoke = (e: Event) => {
           clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(fn, ms, e);
+          debounceTimer = setTimeout(fn, debounceMs, e);
         };
         continue;
       }
-      m = /^throttle(?:-(\d+))?$/.exec(key);
-      if (m) {
+      const throttleMs = timingOf(/^throttle(?:-(\d+))?$/, key);
+      if (throttleMs != null) {
         const fn = invoke;
-        const ms = m[1] ? +m[1] : 250;
         let last = 0;
         invoke = (e: Event) => {
           const now = Date.now();
-          if (now - last >= ms) {
+          if (now - last >= throttleMs) {
             last = now;
             fn(e);
           }

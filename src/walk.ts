@@ -14,25 +14,15 @@ import { checkAttr } from './utils';
 import { ref } from './directives/ref';
 import { Context, createScopedContext } from './context';
 import { registerScope } from './devtools';
-import { disposeSubtree, own, setOwner } from './ownership';
+import { addCleanup, disposeSubtree, setOwner } from './ownership';
 import { describeEl, handleError } from './errors';
 import { deferScope } from './lazy';
+import { DOCUMENT_FRAGMENT_NODE, ELEMENT_NODE, TEXT_NODE } from './dom';
 
 const dirRE = /^(?:v-|:|@)/;
 const modifierRE = /\.([\w-]+)/g;
 
 export let inOnce = false;
-
-const addCleanup = (ctx: Context, cleanup: () => void, node?: Node) => {
-  ctx.cleanups.push(cleanup);
-  own(() => {
-    const i = ctx.cleanups.indexOf(cleanup);
-    if (i > -1) {
-      ctx.cleanups.splice(i, 1);
-      cleanup();
-    }
-  }, node);
-};
 
 export const withOnce = (once: boolean, fn: () => unknown) => {
   const previous = inOnce;
@@ -59,7 +49,7 @@ export const walk = (node: Node, ctx: Context): ChildNode | null | void => {
 const walkNode = (node: Node, ctx: Context): ChildNode | null | void => {
   if ((node as any).__r) return;
   const type = node.nodeType;
-  if (type === 1) {
+  if (type === ELEMENT_NODE) {
     const el = node as Element;
     if (!el.hasAttributes()) return walkChildren(el, ctx);
     if (el.hasAttribute('v-pre')) {
@@ -164,7 +154,7 @@ const walkNode = (node: Node, ctx: Context): ChildNode | null | void => {
 
     inOnce = wasOnce;
     return teleportNext;
-  } else if (type === 3) {
+  } else if (type === TEXT_NODE) {
     const data = (node as Text).data;
     if (
       data.includes(ctx.delimiters[0]) &&
@@ -193,7 +183,7 @@ const walkNode = (node: Node, ctx: Context): ChildNode | null | void => {
         data.trim()
       );
     }
-  } else if (type === 11) {
+  } else if (type === DOCUMENT_FRAGMENT_NODE) {
     walkChildren(node as DocumentFragment, ctx);
   }
 };
