@@ -5,6 +5,9 @@ export const h = (tag: string, className: string, text?: string) => {
   return el;
 };
 
+const MAX_SEARCH_DEPTH = 4;
+const PREVIEW_LENGTH = 60;
+
 export const findInState = (scope: any, term: string) => {
   const seen = new Set<any>();
   const walk = (
@@ -14,7 +17,12 @@ export const findInState = (scope: any, term: string) => {
   ): string | undefined => {
     if (value == null) return;
     if (typeof value === 'object') {
-      if (depth > 4 || seen.has(value) || ArrayBuffer.isView(value)) return;
+      if (
+        depth > MAX_SEARCH_DEPTH ||
+        seen.has(value) ||
+        ArrayBuffer.isView(value)
+      )
+        return;
       seen.add(value);
       if (isCollection(value)) value = [...value];
       const named = !Array.isArray(value);
@@ -59,7 +67,7 @@ export const fmt = (v: unknown) => {
       s += arr ? '[' : '{';
       let n = 0;
       for (const k of arr ? [].keys.call(v) : Object.keys(v)) {
-        if (s.length > 60) break;
+        if (s.length > PREVIEW_LENGTH) break;
         let c;
         try {
           c = v[k];
@@ -78,7 +86,7 @@ export const fmt = (v: unknown) => {
   } catch {
     s += '…';
   }
-  return s.length > 60 ? s.slice(0, 60) + '…' : s;
+  return s.length > PREVIEW_LENGTH ? s.slice(0, PREVIEW_LENGTH) + '…' : s;
 };
 
 export const coerce = (raw: string, old: unknown) => {

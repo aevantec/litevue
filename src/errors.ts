@@ -1,3 +1,5 @@
+import { TEXT_NODE } from './dom';
+
 export type ErrorPhase =
   /** evaluating a directive's expression, or a text interpolation */
   | 'expression'
@@ -25,6 +27,9 @@ export interface ErrorInfo {
 }
 
 export type ErrorHandler = (err: unknown, info: ErrorInfo) => void;
+
+// a suggestion may differ by one edit for every three characters typed
+const CHARS_PER_EDIT = 3;
 
 const levenshtein = (a: string, b: string): number => {
   const m = a.length;
@@ -73,7 +78,7 @@ const suggestName = (err: unknown, scope?: Record<string, any>) => {
       best = name;
     }
   }
-  const limit = Math.max(1, Math.floor(missing.length / 3));
+  const limit = Math.max(1, Math.floor(missing.length / CHARS_PER_EDIT));
   return best && bestScore <= limit
     ? { missing, suggestion: best }
     : { missing };
@@ -82,7 +87,7 @@ const suggestName = (err: unknown, scope?: Record<string, any>) => {
 export const describeEl = (el?: Node): string | undefined => {
   if (!el) return;
   if (!(el instanceof Element)) {
-    return el.nodeType === 3
+    return el.nodeType === TEXT_NODE
       ? `text node "${el.nodeValue?.trim().slice(0, 40)}"`
       : undefined;
   }

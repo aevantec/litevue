@@ -1,4 +1,5 @@
 import { NOOP } from '@vue/shared';
+import { ELEMENT_NODE } from './dom';
 
 export type DevtoolsEvent =
   | 'scope:mount'
@@ -174,7 +175,7 @@ export const devtools: LiteVueDevtools = {
   },
   getScope(node) {
     let el: Element | null =
-      node.nodeType === 1 ? (node as Element) : node.parentElement;
+      node.nodeType === ELEMENT_NODE ? (node as Element) : node.parentElement;
     while (el) {
       const scope = scopes.get(el);
       if (scope) return scope;

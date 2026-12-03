@@ -107,7 +107,9 @@ export const themeOptions: MenuOption<ThemeMode>[] = [
 
 export const MIN_W = 320;
 export const MIN_H = 320;
-export const maxW = () => window.innerWidth - 24;
-export const maxH = () => window.innerHeight - 24;
+// the floating panel's distance from the viewport edges
+export const EDGE_GAP = 12;
+export const maxW = () => window.innerWidth - 2 * EDGE_GAP;
+export const maxH = () => window.innerHeight - 2 * EDGE_GAP;
 export const clamp = (v: number, lo: number, hi: number) =>
   Math.min(Math.max(v, lo), Math.max(lo, hi));

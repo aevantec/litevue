@@ -1,5 +1,6 @@
 import type { Context } from '../../context';
 import type { Plugin } from '../../app';
+import { COMMENT_NODE, ELEMENT_NODE, TEXT_NODE } from '../../dom';
 
 export interface MorphOptions {
   /**
@@ -42,7 +43,7 @@ export interface MorphOptions {
 }
 
 const preserved = (node: Node, opts: MorphOptions) =>
-  node.nodeType === 1 &&
+  node.nodeType === ELEMENT_NODE &&
   ((node as Element).hasAttribute('data-morph-preserve') ||
     (node as any).__marker ||
     !!opts.preserve?.(node as Element));
@@ -175,7 +176,7 @@ const patchNode = (
 ): Node | void => {
   if (from.nodeType !== to.nodeType) return replaceNode(from, to, ctx, opts);
 
-  if (from.nodeType === 3 || from.nodeType === 8) {
+  if (from.nodeType === TEXT_NODE || from.nodeType === COMMENT_NODE) {
     const data = (to as Text).data;
     if (isInterpolation(data, ctx) && from.parentNode?.nodeName != 'SCRIPT')
       return;
@@ -184,7 +185,7 @@ const patchNode = (
     return;
   }
 
-  if (from.nodeType !== 1) return;
+  if (from.nodeType !== ELEMENT_NODE) return;
 
   const a = from as Element;
   const b = to as Element;
@@ -245,7 +246,7 @@ const patchChildren = (
 
   const keyed = new Map<string, Element>();
   for (let n = from.firstChild; n; n = n.nextSibling) {
-    if (n.nodeType === 1) {
+    if (n.nodeType === ELEMENT_NODE) {
       const k = key(n as Element);
       if (k == null) continue;
       if (import.meta.env.DEV && keyed.has(k)) {
@@ -259,7 +260,7 @@ const patchChildren = (
   }
 
   const keyOf = (n: Node | null) =>
-    n && n.nodeType === 1 ? key(n as Element) : null;
+    n && n.nodeType === ELEMENT_NODE ? key(n as Element) : null;
 
   const wanted = new Set<string | null | undefined>();
   for (let n = to.firstChild; n; n = n.nextSibling) wanted.add(keyOf(n));

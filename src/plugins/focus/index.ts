@@ -1,4 +1,8 @@
 import type { Plugin } from '../../app';
+import {
+  DOCUMENT_POSITION_FOLLOWING,
+  DOCUMENT_POSITION_PRECEDING,
+} from '../../dom';
 
 const FOCUSABLE =
   'a[href],area[href],button,input:not([type=hidden]),select,textarea,' +
@@ -74,7 +78,9 @@ export const focus: Plugin = (app) => {
       } else if (
         !(
           (e.shiftKey ? first : last).compareDocumentPosition(current!) &
-          (e.shiftKey ? 4 : 2)
+          (e.shiftKey
+            ? DOCUMENT_POSITION_FOLLOWING
+            : DOCUMENT_POSITION_PRECEDING)
         )
       ) {
         e.preventDefault();

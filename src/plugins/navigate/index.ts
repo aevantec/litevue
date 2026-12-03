@@ -1,6 +1,7 @@
 import type { App, Plugin } from '../../app';
 import { SCOPE_SELECTOR } from '../../lazy';
 import type { morph } from '../morph';
+import { ELEMENT_NODE } from '../../dom';
 
 /**
  * Same-origin links and forms fetch the next page and morph it into this one,
@@ -128,7 +129,7 @@ const render = (
   patch(from, to, {
     values,
     beforeNodeAdded: (node) => {
-      node.nodeType === 1 && added.push(node as Element);
+      node.nodeType === ELEMENT_NODE && added.push(node as Element);
     },
   });
   added.forEach(

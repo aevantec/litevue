@@ -5,6 +5,7 @@ import { createMenu, type Menu } from './devtools-panel/menu';
 import {
   clamp,
   dockOptions,
+  EDGE_GAP,
   icon,
   loadTheme,
   loadUi,
@@ -29,6 +30,7 @@ import {
   isReadOnly,
   previewOf,
 } from './devtools-panel/values';
+import { DOCUMENT_POSITION_FOLLOWING } from './dom';
 
 let devtools: LiteVueDevtools;
 let shadow: ShadowRoot;
@@ -59,6 +61,9 @@ let storesTab: HTMLElement;
 let renderPlugins = () => {};
 
 let theme: ThemeMode = loadTheme();
+
+// an unset inline offset is the stylesheet's default
+const offsetOf = (value: string) => (value ? parseInt(value) : EDGE_GAP);
 
 const prefersLight = matchMedia('(prefers-color-scheme: light)');
 
@@ -205,7 +210,7 @@ const renderTree = () => {
 
   if (activeTab === 'Elements') {
     const all = [...devtools.scopes.keys()].sort((a, b) =>
-      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+      a.compareDocumentPosition(b) & DOCUMENT_POSITION_FOLLOWING ? -1 : 1
     );
 
     const hits = new Map<Element, string | undefined>();
@@ -610,8 +615,8 @@ const build = () => {
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
       saveUi({
-        right: parseInt(panelEl.style.right || '12'),
-        bottom: parseInt(panelEl.style.bottom || '12'),
+        right: offsetOf(panelEl.style.right),
+        bottom: offsetOf(panelEl.style.bottom),
       });
     };
     document.addEventListener('mousemove', move);
