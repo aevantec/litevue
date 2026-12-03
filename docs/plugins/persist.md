@@ -40,7 +40,7 @@ not in the scope logs a warning.
 | `.session` | `sessionStorage` |
 | `.<name>` | A storage registered with `registerStorage(name, …)` |
 
-Storage names are not case-sensitive. The HTML parser lowercases the modifier,
+Registered storage names are not case-sensitive. The HTML parser lowercases the modifier,
 so a storage registered as `myVault` is selected by `v-persist.myVault`, which
 arrives as `.myvault`, and by `{ storage: 'myVault' }` alike.
 
