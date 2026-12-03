@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.4](https://github.com/aevantec/litevue/compare/v0.6.3...v0.6.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* **directives:** hold bindings on a custom element until it is defined ([#322](https://github.com/aevantec/litevue/issues/322)) ([66af098](https://github.com/aevantec/litevue/commit/66af098d2609640958cd4cdeda5e1781ef8fb7d1))
+* **directives:** keep what the user types and IME input intact when v-model is on a wrapper element or inside a shadow root ([#321](https://github.com/aevantec/litevue/issues/321)) ([3d6c0b4](https://github.com/aevantec/litevue/commit/3d6c0b4be1134472f37b449bff04ef2bb2b626d7))
+
 ## [0.6.3](https://github.com/aevantec/litevue/compare/v0.6.2...v0.6.3) (2026-11-29)
 
 
