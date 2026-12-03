@@ -71,7 +71,7 @@ export const focus: Plugin = (app) => {
       }
       const first = els[0];
       const last = els[els.length - 1];
-      const current = document.activeElement;
+      const current = (el.getRootNode() as Document).activeElement;
       if (!el.contains(current)) {
         e.preventDefault();
         first.focus();
@@ -102,6 +102,9 @@ export const focus: Plugin = (app) => {
       if (on && !active) {
         active = true;
         prevFocus = document.activeElement;
+        // inside a shadow root, document.activeElement is the host, not the field
+        while (prevFocus?.shadowRoot?.activeElement)
+          prevFocus = prevFocus.shadowRoot.activeElement;
         traps.splice(traps.findIndex((t) => el.contains(t)) >>> 0, 0, el);
         document.addEventListener('keydown', onKeydown, true);
         Promise.resolve().then(() => {
