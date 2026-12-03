@@ -1,5 +1,6 @@
 import type { Context } from '../../context';
 import type { Plugin } from '../../app';
+import { COMMENT_NODE, ELEMENT_NODE, TEXT_NODE } from '../../dom';
 
 export interface MorphOptions {
   /**
@@ -42,7 +43,7 @@ export interface MorphOptions {
 }
 
 const preserved = (node: Node, opts: MorphOptions) =>
-  node.nodeType === 1 &&
+  node.nodeType === ELEMENT_NODE &&
   ((node as Element).hasAttribute('data-morph-preserve') ||
     (node as any).__marker ||
     !!opts.preserve?.(node as Element));
@@ -69,12 +70,12 @@ const nearestCtx = (node: Node | null): Context | undefined => {
   }
 };
 
-const ctxIn = (n: any): Context | undefined =>
-  n.__ctx || [...(n.children || [])].map(ctxIn).find(Boolean);
+const firstCtxWithin = (n: any): Context | undefined =>
+  n.__ctx || [...(n.children || [])].map(firstCtxWithin).find(Boolean);
 const release = (node: Node, ctx: Context | undefined) =>
-  (ctx || ctxIn(node))?.dispose?.(node);
+  (ctx || firstCtxWithin(node))?.dispose?.(node);
 
-const boundAttrs = (to: Element) => {
+const clientOwnedAttrs = (to: Element) => {
   const owned = new Set<string>();
   // the user opens and closes these; showModal() sets open on a dialog too
   if (to.matches('details,dialog')) owned.add('open');
@@ -105,7 +106,7 @@ const isBlockRoot = (el: Element) =>
   el.hasAttribute('v-else') ||
   el.hasAttribute('v-else-if');
 
-const ownsChildren = (to: Element) => {
+const clientRendersChildren = (to: Element) => {
   if (
     to.hasAttribute('v-text') ||
     to.hasAttribute('v-html') ||
@@ -124,7 +125,7 @@ const ownsChildren = (to: Element) => {
 const FIELD_PROPS = ['Value', 'Checked', 'Selected'];
 
 const syncValues = (from: any, to: any, owned: Set<string>) => {
-  const ctl = boundAttrs(to.closest('select') || to);
+  const ctl = clientOwnedAttrs(to.closest('select') || to);
   if (
     owned.has('*') ||
     ctl.has('*') ||
@@ -144,7 +145,7 @@ const syncValues = (from: any, to: any, owned: Set<string>) => {
 };
 
 const patchAttrs = (from: Element, to: Element, values?: boolean) => {
-  const owned = boundAttrs(to);
+  const owned = clientOwnedAttrs(to);
   if ((from as any).__anchor) owned.add('style');
   for (const name of (from.constructor as any).morphOwnedAttributes || [])
     owned.add(name);
@@ -175,7 +176,7 @@ const patchNode = (
 ): Node | void => {
   if (from.nodeType !== to.nodeType) return replaceNode(from, to, ctx, opts);
 
-  if (from.nodeType === 3 || from.nodeType === 8) {
+  if (from.nodeType === TEXT_NODE || from.nodeType === COMMENT_NODE) {
     const data = (to as Text).data;
     if (isInterpolation(data, ctx) && from.parentNode?.nodeName != 'SCRIPT')
       return;
@@ -184,7 +185,7 @@ const patchNode = (
     return;
   }
 
-  if (from.nodeType !== 1) return;
+  if (from.nodeType !== ELEMENT_NODE) return;
 
   const a = from as Element;
   const b = to as Element;
@@ -203,7 +204,7 @@ const patchNode = (
     a.innerHTML = b.innerHTML;
   // Not Object.hasOwn, which raises the browser floor
   if (
-    !ownsChildren(b) &&
+    !clientRendersChildren(b) &&
     !Object.getOwnPropertyDescriptor(
       Object((a as any).__ctx?.scope),
       '$template'
@@ -245,7 +246,7 @@ const patchChildren = (
 
   const keyed = new Map<string, Element>();
   for (let n = from.firstChild; n; n = n.nextSibling) {
-    if (n.nodeType === 1) {
+    if (n.nodeType === ELEMENT_NODE) {
       const k = key(n as Element);
       if (k == null) continue;
       if (import.meta.env.DEV && keyed.has(k)) {
@@ -259,7 +260,7 @@ const patchChildren = (
   }
 
   const keyOf = (n: Node | null) =>
-    n && n.nodeType === 1 ? key(n as Element) : null;
+    n && n.nodeType === ELEMENT_NODE ? key(n as Element) : null;
 
   const wanted = new Set<string | null | undefined>();
   for (let n = to.firstChild; n; n = n.nextSibling) wanted.add(keyOf(n));

@@ -24,7 +24,7 @@ createApp({ open: false }).use(transition).mount();
 
 | Modifier | Meaning |
 | --- | --- |
-| `.appear` | Also animate the first render in show/hide mode. With `v-if` or `v-for`, every insertion animates, including the first |
+| `.appear` | Also animate the first render in show/hide mode. Not needed with `v-if` or `v-for`, where every insertion animates, the first included |
 
 ### Classes
 

@@ -1,6 +1,7 @@
 import type { App, Plugin } from '../../app';
 import { SCOPE_SELECTOR } from '../../lazy';
 import type { morph } from '../morph';
+import { ELEMENT_NODE } from '../../dom';
 
 /**
  * Same-origin links and forms fetch the next page and morph it into this one,
@@ -55,7 +56,7 @@ const emit = (name: string, detail: object, cancelable = false) =>
     new CustomEvent('navigate:' + name, { detail, cancelable })
   );
 
-const assets = (doc: Document) =>
+const trackedAssetsSignature = (doc: Document) =>
   [...doc.head.querySelectorAll('[data-navigate-track]')]
     .map((el) => el.getAttribute('src') || el.getAttribute('href'))
     .sort()
@@ -100,7 +101,7 @@ const mergeHead = async (doc: Document) => {
     live.forEach((el) => el.matches('[data-navigate-preserve]') || el.remove());
 };
 
-const moveFocus = (from: Element) => {
+const focusLikeFullLoad = (from: Element) => {
   const auto = from.querySelector<HTMLElement>('[autofocus]');
   if (auto) {
     auto.focus();
@@ -128,7 +129,7 @@ const render = (
   patch(from, to, {
     values,
     beforeNodeAdded: (node) => {
-      node.nodeType === 1 && added.push(node as Element);
+      node.nodeType === ELEMENT_NODE && added.push(node as Element);
     },
   });
   added.forEach(
@@ -143,32 +144,34 @@ const render = (
 export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
   const target = options.target || 'body';
   let controller: AbortController | void;
-  let rendered = pathOf(location);
+  let renderedPath = pathOf(location);
   const posting = new WeakSet<HTMLFormElement>();
-  let busy: Element[] = [];
-  let pre:
+  let ariaBusyElements: Element[] = [];
+  let prefetched:
     | { href: string; at: number; c: AbortController; res: Promise<Response> }
     | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saving: ReturnType<typeof setTimeout> | undefined;
   const fresh = (href: string) =>
-    pre?.href === href && Date.now() - pre.at < PREFETCH_TTL;
+    prefetched?.href === href && Date.now() - prefetched.at < PREFETCH_TTL;
   const setBusy = (els: Element[]) => {
-    busy.forEach((el) => el.removeAttribute('aria-busy'));
-    (busy = els).forEach((el) => el.setAttribute('aria-busy', 'true'));
+    ariaBusyElements.forEach((el) => el.removeAttribute('aria-busy'));
+    (ariaBusyElements = els).forEach((el) =>
+      el.setAttribute('aria-busy', 'true')
+    );
   };
   // the browser would restore scroll onto the outgoing page before the next
   // one arrives; navigate restores it after rendering instead
   const restoration = history.scrollRestoration;
   history.scrollRestoration = 'manual';
 
-  const status = document.createElement('div');
-  status.id = STATUS_ID;
-  status.setAttribute('aria-live', 'polite');
-  status.setAttribute('data-morph-preserve', '');
-  status.style.cssText =
+  const routeAnnouncer = document.createElement('div');
+  routeAnnouncer.id = STATUS_ID;
+  routeAnnouncer.setAttribute('aria-live', 'polite');
+  routeAnnouncer.setAttribute('data-morph-preserve', '');
+  routeAnnouncer.style.cssText =
     'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
-  document.body.append(status);
+  document.body.append(routeAnnouncer);
 
   const show = (
     from: Element,
@@ -185,7 +188,7 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
         url.href
       );
     }
-    rendered = pathOf(location);
+    renderedPath = pathOf(location);
     document.title = doc.title;
     render(app, app.scope.$morph, from, doc.querySelector(target)!, ok);
     dropOld();
@@ -197,8 +200,8 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
         (document.getElementById(id) || document.getElementById(decode(id)));
       anchor ? anchor.scrollIntoView() : scrollTo(0, y || 0);
     }
-    if (ok) moveFocus(from);
-    status.textContent =
+    if (ok) focusLikeFullLoad(from);
+    routeAnnouncer.textContent =
       document.title ||
       document.querySelector('h1')?.textContent?.trim() ||
       location.pathname;
@@ -213,8 +216,8 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
   ) => {
     // back and forward have already changed the URL, so they cannot be undone
     if (!emit('before', { url: href }, y == null)) return;
-    const p = !init.method && fresh(href) ? pre : pre?.c.abort();
-    pre = undefined;
+    const p = !init.method && fresh(href) ? prefetched : prefetched?.c.abort();
+    prefetched = undefined;
     controller?.abort();
     const c = (controller = p ? p.c : new AbortController());
     setBusy([document.documentElement, form!].filter(Boolean));
@@ -254,7 +257,7 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
       if (!from || !doc.querySelector(target)) {
         throw new Error(`no ${target} in ${url.href}`);
       }
-      if (assets(doc) !== assets(document)) {
+      if (trackedAssetsSignature(doc) !== trackedAssetsSignature(document)) {
         throw new Error(`${url.href} loads different scripts or styles`);
       }
       // a script with no type, a JavaScript type or module would run; any
@@ -286,7 +289,7 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
     }
   };
 
-  const linkTo = (e: Event) => {
+  const interceptedLinkUrl = (e: Event) => {
     const a = (e.target as Element).closest?.('a[href]');
     // an SVG link's target and href are not strings; the browser keeps it
     if (!(a instanceof HTMLAnchorElement)) return;
@@ -299,23 +302,23 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
     return url;
   };
 
-  const special = (e: MouseEvent) =>
+  const opensElsewhere = (e: MouseEvent) =>
     e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
 
   const onClick = (e: MouseEvent) => {
-    if (e.defaultPrevented || special(e)) return;
-    const url = linkTo(e);
+    if (e.defaultPrevented || opensElsewhere(e)) return;
+    const url = interceptedLinkUrl(e);
     if (!url) return;
     e.preventDefault();
     go(url.href);
   };
 
   const prefetch = (e: Event) => {
-    const url = linkTo(e);
-    if (!url || pathOf(url) === rendered || fresh(url.href)) return;
-    pre?.c.abort();
+    const url = interceptedLinkUrl(e);
+    if (!url || pathOf(url) === renderedPath || fresh(url.href)) return;
+    prefetched?.c.abort();
     const c = new AbortController();
-    pre = {
+    prefetched = {
       href: url.href,
       at: Date.now(),
       c,
@@ -324,7 +327,7 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
         headers: { 'X-Requested-With': 'litevue', 'X-Sec-Purpose': 'prefetch' },
       }),
     };
-    pre.res.catch(() => {});
+    prefetched.res.catch(() => {});
   };
   const onHover = (e: Event) => {
     clearTimeout(timer);
@@ -337,7 +340,7 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
         ['focusin', onHover],
         ['pointerout', onLeave],
         ['focusout', onLeave],
-        ['pointerdown', (e) => special(e as MouseEvent) || prefetch(e)],
+        ['pointerdown', (e) => opensElsewhere(e as MouseEvent) || prefetch(e)],
       ]
     : [];
 
@@ -383,7 +386,7 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
   const onPop = (e: PopStateEvent) => {
     // the browser has moved to another entry; a pending save would land there
     clearTimeout(saving);
-    if (pathOf(location) === rendered) return;
+    if (pathOf(location) === renderedPath) return;
     go(location.href, {}, undefined, e.state?.y || 0);
   };
 
@@ -396,7 +399,7 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
     clearTimeout(saving);
     removeEventListener('scroll', onScroll);
     controller = controller?.abort();
-    pre?.c.abort();
+    prefetched?.c.abort();
     clearTimeout(timer);
     document.removeEventListener('click', onClick);
     document.removeEventListener('submit', onSubmit);
@@ -404,6 +407,6 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
     removeEventListener('popstate', onPop);
     history.scrollRestoration = restoration;
     setBusy([]);
-    status.remove();
+    routeAnnouncer.remove();
   };
 };

@@ -6,8 +6,9 @@
     fix(events): clean up window listeners on unmount
     feat(core)!: drop @vue:mounted alias in favor of @mounted
 
-  Types: feat | fix | perf | refactor | docs | test | build | ci | chore
+  Types: feat | fix | perf | refactor | docs | test | build | ci | chore | revert
   Scopes: core | directives | events | devtools | plugins | store | types | docs | extension
+  (ci, build, deps, deps-dev and main are also accepted, for tooling and release-please)
 -->
 
 ## What's Changed?

@@ -3,11 +3,11 @@ import {
   reactive,
   ReactiveEffectRunner,
 } from '@vue/reactivity';
-import { hasOwn, remove } from '@vue/shared';
+import { hasOwn } from '@vue/shared';
 import { Block } from './block';
 import { Directive } from './directives';
 import { createId, createWatch } from './magics';
-import { queueJob, stampJob, stopEffect } from './scheduler';
+import { queueJob, releaseEffect, stampJob } from './scheduler';
 import { inOnce, withOnce } from './walk';
 import { own } from './ownership';
 export interface Context {
@@ -54,10 +54,7 @@ export const createContext = (parent?: Context): Context => {
         rawEffect(fn, { scheduler: () => queueJob(e), lazy: true })
       );
       ctx.effects.push(e);
-      own(() => {
-        stopEffect(e);
-        remove(ctx.effects, e);
-      });
+      own(() => releaseEffect(ctx.effects, e));
       e();
       return e;
     },
@@ -75,7 +72,7 @@ export const hide = (scope: any, key: string, value: any) =>
 export const createScopedContext = (
   ctx: Context,
   data = {},
-  isRow?: boolean
+  skipMethodBinding?: boolean
 ): Context => {
   const parentScope = ctx.scope;
   const mergedScope = Object.create(parentScope);
@@ -101,7 +98,7 @@ export const createScopedContext = (
   };
   hide(mergedScope, '$watch', createWatch(scopedCtx));
   hide(mergedScope, '$id', createId());
-  if (!isRow) bindContextMethods(reactiveProxy, mergedScope);
+  if (!skipMethodBinding) bindContextMethods(reactiveProxy, mergedScope);
   return scopedCtx;
 };
 

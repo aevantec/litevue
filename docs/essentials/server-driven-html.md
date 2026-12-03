@@ -99,7 +99,8 @@ cart
 
 Mounting consumes a root's `v-scope` attribute, so the selector finds the roots
 morph added, and the `:not()` skips scopes nested inside them, which mounting
-their parent covers. It can also match a `v-scope` written inside `v-pre` or
+their parent covers. It does not match a root written as `v-scope.visible`,
+`.idle` or `.interaction`; add those to the selector if morph can insert them. It can also match a `v-scope` written inside `v-pre` or
 `v-html` content; `mount()` never mounts such an element, so passing it is
 safe. A region that sits inside a mounted `v-scope`
 needs none of this: morph mounts new scopes there itself.
@@ -252,7 +253,7 @@ fragment is inserted, and the function it returns runs when that element is
 removed or replaced.
 
 ```js
-const app = createApp().mount();
+const app = createApp();
 
 up.compiler('[v-scope]', (element) => {
   app.mount(element);
@@ -261,7 +262,9 @@ up.compiler('[v-scope]', (element) => {
 ```
 
 Mount and unmount are paired by the framework, so there is no swap event to
-remember.
+remember. Do not also call `mount()` with no argument: it would consume each
+root's `v-scope` attribute before the compiler sees it, or walk the whole
+document after it.
 
 ## What this buys you
 

@@ -1,14 +1,12 @@
 import { Directive } from '.';
 import { execute } from '../eval';
-import { nextTick } from '../scheduler';
+import { afterWalk } from '../scheduler';
 import { setOwner } from '../ownership';
 import { inOnce, withOnce } from '../walk';
 
 export const effect: Directive = ({ el, ctx, exp, effect }) => {
-  let live = true;
   const once = inOnce;
-  nextTick(() => {
-    if (!live) return;
+  return afterWalk(() => {
     const previous = setOwner(el);
     try {
       withOnce(once, () =>
@@ -18,7 +16,4 @@ export const effect: Directive = ({ el, ctx, exp, effect }) => {
       setOwner(previous);
     }
   });
-  return () => {
-    live = false;
-  };
 };

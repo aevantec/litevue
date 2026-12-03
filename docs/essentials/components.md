@@ -116,7 +116,22 @@ The `<template>` approach is preferred — cloning a native template element is 
 
 ## Lifecycle per component
 
-Combine with [lifecycle events](/essentials/lifecycle) for setup work:
+Combine with [lifecycle events](/essentials/lifecycle) for setup work, calling a
+method the factory returns:
+
+```js
+function Counter(props) {
+  return {
+    count: props.initialCount,
+    inc() {
+      this.count++;
+    },
+    init() {
+      // fetch data, focus a field or start a timer
+    },
+  };
+}
+```
 
 ```html
 <div v-scope="Counter({ initialCount: 1 })" @mounted="init"></div>

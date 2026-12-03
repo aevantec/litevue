@@ -27,14 +27,14 @@ morph(from: Element, to: Element | string, options?: MorphOptions): Element
 | `from` | The live element to update |
 | `to` | The new markup for that element, as an HTML string or an element. A string that is a single element is that element's outer HTML; any other string, such as an element beside text, is its new content. A string for an SVG element is parsed as SVG |
 
-Returns `from`, the same node, which keeps its scope. When `from` itself is replaced, because the new markup has a different tag or `from` is a lazy region that has not mounted yet, `morph` returns the element that took its place instead. That element is bound with the scope around `from`, not with `from`'s own scope, which is released; a replaced root outside every mounted scope stays inert until you call `app.mount()` on it, as described under [Behavior](#behavior).
+Returns `from`, the same node, which keeps its scope. When `from` itself is replaced, because the new markup has a different tag or `from` is a lazy region that has not mounted yet and the server changed it, `morph` returns the element that took its place instead. With `transition: true` the patch has not run when `morph` returns, so the return value is always `from`. That element is bound with the scope around `from`, not with `from`'s own scope, which is released; a replaced root outside every mounted scope stays inert until you call `app.mount()` on it, as described under [Behavior](#behavior).
 
 ### Options
 
 | Option | Meaning |
 | --- | --- |
 | `key(el)` | Identity for matching children. Default: `id`, then `data-key`, then `data-id` |
-| `skip(from, to)` | Return `true` to leave a matched element's contents untouched |
+| `skip(from, to)` | Return `true` to leave a matched element's attributes and children untouched |
 | `preserve(el)` | Return `true` to keep an element even when the new HTML omits it |
 | `beforeNodeAdded(node)` | Called before inserting a node; return `false` to leave it out |
 | `afterNodeRemoved(node)` | Called after a node is removed and its effects are released |
@@ -66,7 +66,7 @@ Morph keeps every node that still matches, so none of that is lost. It is the
 counterpart to [dynamic content](/essentials/dynamic-content): `mount()` adds
 new fragments, morph updates live ones.
 
-Type a name, open **More options** and press Enter. Then type again and use the innerHTML button. Both apply the same server response:
+Type a name, open **More options** and press Enter. Then type again and use the innerHTML button. Both apply the same server response. The `<details>` has an `id`, so morph matches it by key even though the response inserts a message before it; unkeyed, it would be matched by position with that message and replaced:
 
 <<< ../.vitepress/demos/morph.html{html}
 

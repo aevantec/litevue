@@ -69,6 +69,7 @@ pnpm format     # prettier
 | `examples/` | Standalone usage examples, linked from the docs |
 | `extension/` | Browser devtools extension |
 | `scripts/` | Build and release tooling |
+| `dev/` | The index page `pnpm dev` serves, listing every example and playground page |
 
 **Automated tests go in `test/`.** Most run under jsdom, which is fast and
 sufficient for reactivity, directives and the store.
@@ -209,12 +210,15 @@ messages automatically.
 | `docs` | Documentation only | none |
 | `test` | Tests only | none |
 | `build`, `ci`, `chore` | Tooling, dependencies, config | none |
+| `revert` | Reverts an earlier commit | listed under "Reverts" in the changelog |
 
 Add `!` after the type/scope, or a `BREAKING CHANGE:` footer, for anything
 incompatible — that triggers a major bump (a minor while we're below 1.0.0).
 
 **Scopes:** `core`, `directives`, `events`, `devtools`, `plugins`, `store`,
-`types`, `docs`, `extension`.
+`types`, `docs`, `extension`. The check also accepts `ci`, `build`, `deps` and
+`deps-dev`, used by tooling and Dependabot, and `main`, which release-please
+uses for its release PR.
 
 **Examples:**
 

@@ -13,6 +13,12 @@ const REACTIVITY_CUTS: Cut[] = [
   ['collection cases', COLLECTION_CASES, ''],
   ['mutable collection handlers', 'mutableCollectionHandlers,', 'null,'],
   ['readonly collection handlers', 'readonlyCollectionHandlers,', 'null,'],
+  // a pure call destructured into an array is not tree-shaken by vite 8.4
+  [
+    'collection instrumentations',
+    /const \[\s*mutableInstrumentations,\s*readonlyInstrumentations,\s*shallowInstrumentations,\s*shallowReadonlyInstrumentations\s*\] = \/\* @__PURE__ \*\/ createInstrumentations\(\);/,
+    'const mutableInstrumentations = null, readonlyInstrumentations = null, shallowInstrumentations = null, shallowReadonlyInstrumentations = null;',
+  ],
   // with collections cut, no target is a Map and nothing triggers "clear"
   ['isMap(target)', /isMap\(target\)/g, 'false'],
   ['the "clear" trigger', /if \(type === "clear"\) \{[^}]*\} else /, ''],

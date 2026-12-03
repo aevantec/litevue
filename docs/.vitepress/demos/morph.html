@@ -1,7 +1,7 @@
 <div v-scope>
   <form ref="form" @submit.prevent="$morph($refs.form, $refs.server.innerHTML)">
     <label>Name <input name="name" autocomplete="off" /></label>
-    <details>
+    <details id="more">
       <summary>More options</summary>
       <p>Stays open through a morph.</p>
     </details>
@@ -18,7 +18,7 @@
     <form>
       <label>Name <input name="name" autocomplete="off" /></label>
       <p class="saved">Saved. The server re-rendered this form.</p>
-      <details>
+      <details id="more">
         <summary>More options</summary>
         <p>Stays open through a morph.</p>
       </details>

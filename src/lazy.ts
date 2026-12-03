@@ -1,6 +1,6 @@
-import { NOOP, remove } from '@vue/shared';
+import { NOOP } from '@vue/shared';
 import type { Context } from './context';
-import { own } from './ownership';
+import { addCleanup } from './ownership';
 
 export type LazyMode = 'visible' | 'idle' | 'interaction';
 
@@ -71,10 +71,6 @@ export const deferScope = (
     el.removeAttribute(attr);
     walk(el, ctx, once);
   });
-  ctx.cleanups.push(dispose);
-  own(() => {
-    remove(ctx.cleanups, dispose);
-    dispose();
-  });
+  addCleanup(ctx, dispose);
   return true;
 };

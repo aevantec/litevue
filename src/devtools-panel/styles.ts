@@ -1,3 +1,5 @@
+import { EDGE_GAP, MIN_H, MIN_W } from './chrome';
+
 /**
  * `[hidden]` is forced with `!important` because an author `display`, such as
  * `.side`'s flex, beats the UA rule.
@@ -37,8 +39,8 @@ export const css = `
 }
 .pill, .panel {
   position: fixed;
-  right: 12px;
-  bottom: 12px;
+  right: ${EDGE_GAP}px;
+  bottom: ${EDGE_GAP}px;
   z-index: 2147483646;
   font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace;
   color: var(--fg);
@@ -58,11 +60,11 @@ export const css = `
   display: flex;
   flex-direction: column;
   width: 760px;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - ${2 * EDGE_GAP}px);
   height: 450px;
-  max-height: calc(100vh - 24px);
-  min-width: 320px;
-  min-height: 320px;
+  max-height: calc(100vh - ${2 * EDGE_GAP}px);
+  min-width: ${MIN_W}px;
+  min-height: ${MIN_H}px;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;

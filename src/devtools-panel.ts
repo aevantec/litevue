@@ -5,6 +5,7 @@ import { createMenu, type Menu } from './devtools-panel/menu';
 import {
   clamp,
   dockOptions,
+  EDGE_GAP,
   icon,
   loadTheme,
   loadUi,
@@ -29,6 +30,7 @@ import {
   isReadOnly,
   previewOf,
 } from './devtools-panel/values';
+import { DOCUMENT_POSITION_FOLLOWING } from './dom';
 
 let devtools: LiteVueDevtools;
 let shadow: ShadowRoot;
@@ -59,6 +61,9 @@ let storesTab: HTMLElement;
 let renderPlugins = () => {};
 
 let theme: ThemeMode = loadTheme();
+
+// an unset inline offset is the stylesheet's default
+const offsetOf = (value: string) => (value ? parseInt(value) : EDGE_GAP);
 
 const prefersLight = matchMedia('(prefers-color-scheme: light)');
 
@@ -177,10 +182,10 @@ const switchTab = (tab: 'Elements' | 'Stores') => {
   renderTree();
 };
 
-const CALLEE = /^\s*([A-Za-z_$][\w$]*)\s*\(/;
+const COMPONENT_CALL_RE = /^\s*([A-Za-z_$][\w$]*)\s*\(/;
 
 const componentOf = (el: Element) => {
-  const callee = CALLEE.exec(devtools.exps.get(el) || '')?.[1];
+  const callee = COMPONENT_CALL_RE.exec(devtools.exps.get(el) || '')?.[1];
   return callee && devtools.components?.has(callee) ? callee : undefined;
 };
 
@@ -205,7 +210,7 @@ const renderTree = () => {
 
   if (activeTab === 'Elements') {
     const all = [...devtools.scopes.keys()].sort((a, b) =>
-      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+      a.compareDocumentPosition(b) & DOCUMENT_POSITION_FOLLOWING ? -1 : 1
     );
 
     const hits = new Map<Element, string | undefined>();
@@ -381,7 +386,7 @@ const addNode = (
   depth: number,
   cls: string,
   ancestors: unknown[],
-  ro?: boolean,
+  readOnly?: boolean,
   label = key
 ) => {
   let v: any, threw;
@@ -393,7 +398,7 @@ const addNode = (
   const row = h('div', cls);
   row.style.paddingLeft = 8 + depth * 14 + 'px';
   const desc = descriptorOf(container, key);
-  ro ||= isReadOnly(desc);
+  readOnly ||= isReadOnly(desc);
 
   if (v !== null && typeof v === 'object') {
     const circular = ancestors.indexOf(v) > -1;
@@ -430,7 +435,7 @@ const addNode = (
           depth + 1,
           cls,
           ancestors.concat([v]),
-          ro || coll,
+          readOnly || coll,
           names ? names[+k] : k
         );
       }
@@ -442,7 +447,7 @@ const addNode = (
   row.appendChild(h('span', 'key', label));
   if (typeof v === 'function') {
     row.appendChild(h('span', 'preview', 'ƒ'));
-  } else if (threw || ro) {
+  } else if (threw || readOnly) {
     row.appendChild(h('span', 'preview', threw ? '(threw)' : fmt(v)));
   } else if (typeof v === 'boolean') {
     row.appendChild(h('span', 'bool', String(v)));
@@ -610,8 +615,8 @@ const build = () => {
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
       saveUi({
-        right: parseInt(panelEl.style.right || '12'),
-        bottom: parseInt(panelEl.style.bottom || '12'),
+        right: offsetOf(panelEl.style.right),
+        bottom: offsetOf(panelEl.style.bottom),
       });
     };
     document.addEventListener('mousemove', move);

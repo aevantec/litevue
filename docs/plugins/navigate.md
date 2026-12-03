@@ -153,7 +153,7 @@ Mark an element `data-navigate-preserve` to keep it even when the next page lack
 
 ### Deploys
 
-To reload the page when a deploy changes your scripts or styles, mark them `data-navigate-track`. If the fetched page's tracked assets differ from the current ones, the plugin does a full load instead, so old and new code never mix:
+To reload the page when a deploy changes your scripts or styles, mark them `data-navigate-track` in the `<head>`. If the fetched page's tracked assets differ from the current ones, the plugin does a full load instead, so old and new code never mix:
 
 ```html
 <script type="module" src="/assets/app.4f2a.js" data-navigate-track></script>

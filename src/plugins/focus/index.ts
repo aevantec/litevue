@@ -1,4 +1,8 @@
 import type { Plugin } from '../../app';
+import {
+  DOCUMENT_POSITION_FOLLOWING,
+  DOCUMENT_POSITION_PRECEDING,
+} from '../../dom';
 
 const FOCUSABLE =
   'a[href],area[href],button,input:not([type=hidden]),select,textarea,' +
@@ -48,7 +52,7 @@ export const focus: Plugin = (app) => {
     let active = false;
     let prevFocus: Element | null = null;
 
-    const focusables = () =>
+    const tabbables = () =>
       [...el.querySelectorAll<HTMLElement>(FOCUSABLE)]
         .filter(
           (e: any) =>
@@ -60,7 +64,7 @@ export const focus: Plugin = (app) => {
 
     const onKeydown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || traps.at(-1) !== el) return;
-      const els = focusables();
+      const els = tabbables();
       if (!els.length) {
         e.preventDefault();
         return;
@@ -74,7 +78,9 @@ export const focus: Plugin = (app) => {
       } else if (
         !(
           (e.shiftKey ? first : last).compareDocumentPosition(current!) &
-          (e.shiftKey ? 4 : 2)
+          (e.shiftKey
+            ? DOCUMENT_POSITION_FOLLOWING
+            : DOCUMENT_POSITION_PRECEDING)
         )
       ) {
         e.preventDefault();
@@ -100,7 +106,7 @@ export const focus: Plugin = (app) => {
         document.addEventListener('keydown', onKeydown, true);
         Promise.resolve().then(() => {
           if (active && traps.at(-1) === el)
-            (focusables()[0] || (el as HTMLElement)).focus();
+            (tabbables()[0] || (el as HTMLElement)).focus();
         });
       } else if (!on && active) {
         release();

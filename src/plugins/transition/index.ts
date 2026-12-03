@@ -13,7 +13,7 @@ const maxOf = (durations: string, delays: string) => {
   return max;
 };
 
-const durationOf = (el: Element) => {
+const longestTransitionMs = (el: Element) => {
   const s = getComputedStyle(el);
   return Math.max(
     maxOf(s.transitionDuration, s.transitionDelay),
@@ -64,7 +64,7 @@ export const transition: Plugin = (app) => {
           clear();
           if (done) done();
         }
-      }, durationOf(elem));
+      }, longestTransitionMs(elem));
     };
 
     if (!exp) {
@@ -84,7 +84,7 @@ export const transition: Plugin = (app) => {
       };
     }
 
-    const display = elem.style.display == 'none' ? '' : elem.style.display;
+    const shownDisplay = elem.style.display == 'none' ? '' : elem.style.display;
     let shown: boolean | undefined;
     effect(() => {
       const show = !!get();
@@ -92,7 +92,7 @@ export const transition: Plugin = (app) => {
       const animate = shown != null;
       shown = show;
       if (show) {
-        elem.style.display = display;
+        elem.style.display = shownDisplay;
         if (animate || modifiers?.appear) run('enter');
       } else if (animate) {
         run('leave', () => {

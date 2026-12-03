@@ -19,7 +19,7 @@ import { addErrorHandler, handleError, type ErrorHandler } from './errors';
 import { warn } from './warn';
 import { SCOPE_SELECTOR } from './lazy';
 
-const mountedRoots = new WeakMap<Element, ChildNode | null>();
+const firstChildAtMount = new WeakMap<Element, ChildNode | null>();
 import { disposeSubtree, own } from './ownership';
 
 const escapeRegex = (str: string) =>
@@ -118,7 +118,7 @@ export const createApp = (initialData?: any) => {
   const pluginDeregisters: (() => void)[] = [];
   const installedPlugins = new Set<Plugin>();
   const pluginTeardowns: PluginTeardown[] = [];
-  const ownErrorHandlers: (() => void)[] = [];
+  const errorHandlerRemovers: (() => void)[] = [];
 
   const app: App = {
     get scope() {
@@ -169,10 +169,10 @@ export const createApp = (initialData?: any) => {
 
     onError(handler: ErrorHandler) {
       const off = addErrorHandler(handler);
-      ownErrorHandlers.push(off);
+      errorHandlerRemovers.push(off);
       return () => {
-        const i = ownErrorHandlers.indexOf(off);
-        if (i > -1) ownErrorHandlers.splice(i, 1);
+        const i = errorHandlerRemovers.indexOf(off);
+        if (i > -1) errorHandlerRemovers.splice(i, 1);
         off();
       };
     },
@@ -250,7 +250,10 @@ export const createApp = (initialData?: any) => {
 
       for (const el of roots) {
         if (import.meta.env.DEV) {
-          if (mountedRoots.has(el) && mountedRoots.get(el) === el.firstChild) {
+          if (
+            firstChildAtMount.has(el) &&
+            firstChildAtMount.get(el) === el.firstChild
+          ) {
             warn(
               `mount() was called again on an element that has already been ` +
                 `mounted, so its directives were consumed by the first walk ` +
@@ -263,7 +266,7 @@ export const createApp = (initialData?: any) => {
         const host = el.parentNode;
         const block = new Block(el, ctx, true);
         (block as any).host = host;
-        import.meta.env.DEV && mountedRoots.set(el, el.firstChild);
+        import.meta.env.DEV && firstChildAtMount.set(el, el.firstChild);
         (el as any).__ctx ??= block.ctx;
         if (!devtools.scopes.has(el) && !el.matches(SCOPE_SELECTOR)) {
           block.ctx.cleanups.push(
@@ -291,7 +294,7 @@ export const createApp = (initialData?: any) => {
           }
         });
         installedPlugins.clear();
-        ownErrorHandlers.splice(0).forEach((off) => off());
+        errorHandlerRemovers.splice(0).forEach((off) => off());
         return;
       }
 

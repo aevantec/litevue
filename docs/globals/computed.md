@@ -118,7 +118,7 @@ const fahrenheit = computed({
 - Needs no cleanup — it is garbage-collected with the state it closes over.
 - `computed` is an import, not a magic, so it cannot be called inside an expression: `v-scope="{ total: computed(…) }"` does not work.
 - Writing to a getter-only computed is silently ignored. Use the `get`/`set` form when a binding writes back.
-- The [inspector panel](/devtools/panel) shows computed values read-only.
+- The [inspector panel](/devtools/panel) shows a getter-only computed as read-only; a writable one can be edited.
 
 ## Related
 
