@@ -584,6 +584,21 @@ describe('uncompilable handlers and throwing cleanups', () => {
     expect(rejections).toEqual([]);
   });
 
+  test('an async @mounted that rejects is reported once and leaves no unhandled rejection', async () => {
+    const rejections: unknown[] = [];
+    const onRejection = (r: unknown) => rejections.push(r);
+    process.on('unhandledRejection', onRejection);
+    mount(
+      `<div v-scope="{ async load() { throw new Error('boom') } }"><p @mounted="load"></p></div>`
+    );
+    await tick();
+    await new Promise((r) => setTimeout(r, 10));
+    process.off('unhandledRejection', onRejection);
+
+    expect(rejections).toEqual([]);
+    expect(seen.map((s) => (s.err as Error).message)).toEqual(['boom']);
+  });
+
   test('a cleanup that throws is reported and does not strand its neighbours', async () => {
     document.body.innerHTML = `<div v-scope><p v-bad="x"></p><button @click="n++">{{ n }}</button></div>`;
     const app = createApp({ n: 0 }).directive('bad', () => () => {

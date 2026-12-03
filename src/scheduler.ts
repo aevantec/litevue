@@ -30,10 +30,13 @@ const MAX_RUNS = 100;
 export const nextTick = (fn?: () => void): Promise<void> => p.then(fn);
 
 // runs fn once the current walk has bound everything, unless the returned
-// teardown ran first
+// teardown ran first; fn's result is dropped, so a rejected promise it
+// returns stays with its own handler
 export const afterWalk = (fn: () => void) => {
   let live = true;
-  nextTick(() => live && fn());
+  nextTick(() => {
+    if (live) fn();
+  });
   return () => {
     live = false;
   };
