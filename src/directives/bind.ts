@@ -91,6 +91,11 @@ const setProp = (
       if ((el as any)._vsh) style.display = 'none';
     }
     if (!style.cssText) el.removeAttribute('style');
+  } else if (isHeld(el, key)) {
+    hold(el, key, value);
+    // a tag that is never defined keeps its attributes, but an attribute
+    // cannot carry false or an object
+    setAttr(el, key, value === false || isObject(value) ? null : value);
   } else if (
     !(el instanceof SVGElement) &&
     key in el &&
@@ -118,16 +123,54 @@ const setProp = (
     } else if (key === 'false-value') {
       (el as any)._falseValue = value;
     } else {
-      if (booleanAttrRE.test(key)) {
-        value = value || value === '' ? '' : null;
-      }
-      if (value != null) {
-        el.setAttribute(key, value);
-      } else {
-        el.removeAttribute(key);
-      }
+      setAttr(el, key, value);
     }
   }
+};
+
+const setAttr = (el: Element, key: string, value: any) => {
+  if (booleanAttrRE.test(key)) {
+    value = value || value === '' ? '' : null;
+  }
+  if (value != null) {
+    el.setAttribute(key, value);
+  } else {
+    el.removeAttribute(key);
+  }
+};
+
+// values bound to a custom element before it is defined, set as properties
+// once it is
+const held = new WeakMap<Element, Map<string, any>>();
+
+// an undefined custom element is a plain HTMLElement; a reserved name such as
+// SVG's font-face is not, and can never be defined. A key already held stays
+// held until the values apply, so a later change wins over an earlier one
+const isHeld = (el: Element, key: string) =>
+  el.localName.includes('-') &&
+  !key.includes('-') &&
+  !forceAttrRE.test(key) &&
+  (held.get(el)?.has(key) || (!(key in el) && el.constructor == HTMLElement));
+
+const hold = (el: Element, key: string, value: any) => {
+  if (!held.has(el)) {
+    // weakly held, as a tag that is never defined would keep el alive
+    const ref = new WeakRef(el);
+    customElements.whenDefined(el.localName).then(() => {
+      const el = ref.deref();
+      const values = el && held.get(el);
+      if (!values) return;
+      held.delete(el);
+      // define() does not upgrade an element outside the document
+      customElements.upgrade(el);
+      values.forEach((value, key) => {
+        if (key in el) el.removeAttribute(key);
+        setProp(el, key, value);
+      });
+    });
+    held.set(el, new Map());
+  }
+  held.get(el)!.set(key, value);
 };
 
 const toStyle = (value: any): Record<string, any> =>
