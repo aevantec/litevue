@@ -109,9 +109,9 @@ A `GET` form navigates to its `action` with the fields as the query string. A re
 
 After a successful response, the form shows what the server sent, as it would after a full load. When a comment form posts and the server redirects back to the same page, the comment box is empty again, and a field on the next page does not inherit text typed into the field in the same position. The plugin morphs with the [`values`](/plugins/morph#field-values) option to do this. Fields bound with `v-model`, `:value` or `:checked` keep their state, so reset that state to clear them. A field marked `data-morph-skip` keeps what the visitor typed, which suits a search box the visitor may still be typing in.
 
-When a `POST` response is an error, such as a `422` with validation messages, the page renders it in place without changing the URL. The typed values survive, as they do with [morph](/plugins/morph), and focus stays on the field the visitor was in. A `POST` that fails to reach the server is not retried, since sending it again could repeat the action; the form stays as it was and `navigate:error` fires.
+When a `POST` response is an error, such as a `422` with validation messages, the page renders it in place without changing the URL, whether or not the server redirected the `POST` first. The typed values survive, as they do with [morph](/plugins/morph), and focus stays on the field the visitor was in. A `POST` that fails to reach the server is not retried, since sending it again could repeat the action; the form stays as it was and `navigate:error` fires.
 
-When the server redirects a `POST` to a page the plugin cannot render, such as an error page, that page loads in full: following the redirect is a `GET`, so nothing is sent twice.
+After a `303`, and a `301` or `302` in practice, the browser follows a redirected `POST` with a `GET`. After a `307` or `308` it sends the `POST` on to the new URL, and the page that answers it is the one shown, as on a full load. The plugin cannot tell these apart, because `fetch` does not expose the redirect's status. When it cannot render the page a redirected `POST` led to, such as a page without the `target` element, it loads that URL in full with a `GET` and never sends the form again, even when a `307` or `308` means the `GET` shows a different page from the one the `POST` received.
 
 A `POST` redirected to another origin, such as a payment or identity provider, usually fails instead. The browser follows the redirect inside the request, and because the request carries the `X-Requested-With` header, the other origin must allow it through CORS, which such providers generally do not. The request then fails before any response arrives: the form stays as it was and `navigate:error` fires, although the server has already processed the `POST`. Mark such a form `data-navigate="false"` so the browser submits it itself. The page loads in full only when the other origin allows the request.
 
@@ -170,7 +170,7 @@ Each fires on `document`, with `event.detail.url`:
 | --- | --- |
 | `navigate:before` | Before fetching. For a link or a form, call `preventDefault()` to stay on the current page. Back and forward have already changed the URL, so they cannot be cancelled |
 | `navigate:after` | After the new page is in place |
-| `navigate:error` | When a navigation fails; `detail.error` says why. A `GET`, or a `POST` the server redirected, then falls back to a full load |
+| `navigate:error` | When a navigation fails; `detail.error` says why. A `GET`, or a `POST` the server redirected, then falls back to a full load, which for the `POST` is a `GET` of where it was redirected |
 
 ```js
 document.addEventListener('navigate:before', () => progress.start());

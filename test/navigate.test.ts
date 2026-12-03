@@ -739,6 +739,44 @@ describe('navigate: forms', () => {
     expect(location.pathname).toBe('/');
   });
 
+  // after a 307 or 308 the target answered the POST itself, as a full load
+  // would show it; reloading the target with a GET would lose the errors
+  test('renders the errors a redirected POST was answered with', async () => {
+    replies['/contact'] = {
+      status: 422,
+      url: ORIGIN + '/contact/',
+      body: page('Fix errors', '<main>name is required</main>'),
+    };
+    await start(
+      `<form action="/contact" method="post"><button>Send</button></form><main></main>`
+    );
+
+    document.querySelector('button')!.click();
+    await settle();
+
+    expect(document.querySelector('main')!.textContent).toBe(
+      'name is required'
+    );
+    expect(location.pathname).toBe('/');
+  });
+
+  test('renders an error page a redirected POST led to', async () => {
+    replies['/save'] = {
+      status: 404,
+      url: ORIGIN + '/gone',
+      body: page('Gone', '<main>gone</main>'),
+    };
+    await start(
+      `<form action="/save" method="post"><button>Save</button></form><main>Form</main>`
+    );
+
+    document.querySelector('button')!.click();
+    await settle();
+
+    expect(document.querySelector('main')!.textContent).toBe('gone');
+    expect(location.pathname).toBe('/');
+  });
+
   const commentForm = `<form action="/comments" method="post"><input name="c"><button>Post</button></form><main></main>`;
 
   test('a POST redirected back to the same page clears what was submitted', async () => {
@@ -1465,15 +1503,17 @@ describe('navigate: falls back to a full load', () => {
     expect(assign).toHaveBeenCalledWith('https://pay.example.com/checkout/1');
   });
 
-  // the error answers the GET the redirect led to, not the POST
-  test('a POST redirected to an error page loads where it led', async () => {
+  // fetch cannot tell a 303 from a 307 or 308, so the fallback never
+  // re-sends the form: it loads the target with a GET
+  test('a POST redirected to a page it cannot render loads where it led', async () => {
     replies['/save'] = {
-      body: page('Gone', '<main>gone</main>'),
+      body: page('Gone', '<div>gone</div>'),
       status: 404,
       url: ORIGIN + '/gone',
     };
     await start(
-      '<form action="/save" method="post"><button>Save</button></form><main>Form</main>'
+      '<form action="/save" method="post"><button>Save</button></form><main id="main">Form</main>',
+      { target: '#main' }
     );
     stubLocation();
 
