@@ -245,7 +245,7 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
       if (
         !res.headers.get('content-type')?.includes('text/html') ||
         !isLocal(url) ||
-        (!res.ok && (!post || res.redirected))
+        (!res.ok && !post)
       ) {
         res.body?.cancel();
         throw new Error(`cannot render ${res.status} from ${url.href}`);
@@ -285,6 +285,8 @@ export const navigate: Plugin<NavigateOptions> = (app, options = {}) => {
       setBusy([]);
       emit('error', { url: href, error });
       if (!post) location.assign(href);
+      // a 307 or 308 already sent the POST on; fetch cannot tell it from a
+      // 303, so load the target with a GET rather than send the form again
       else if (res?.redirected) location.assign(res.url);
     }
   };
