@@ -68,6 +68,27 @@ describe('v-teleport', () => {
     app.unmount();
   });
 
+  // query() returns undefined for a selector that does not parse and null for
+  // no match, so a bad selector is reported once, not also as "not found"
+  test('a selector that does not parse is reported, not also called missing', async () => {
+    const seen: string[] = [];
+    const errors: string[] = [];
+    document.body.innerHTML = `<div id="app" v-scope><div id="tp" v-teleport="[[["></div></div>`;
+    const app = createApp();
+    app.onError((_e, info) => seen.push(`${info.phase} ${info.source}`));
+    const orig = console.error;
+    console.error = (...a: any[]) => errors.push(a.join(' '));
+    try {
+      app.mount('#app');
+    } finally {
+      console.error = orig;
+    }
+
+    expect(seen).toEqual(['directive v-teleport']);
+    expect(errors.filter((e) => e.includes('not found'))).toEqual([]);
+    app.unmount();
+  });
+
   test('a target later in the same region does not compile the rendered text', async () => {
     document.body.innerHTML = `
       <div id="app" v-scope="{ q: '{{ window.__teleported = 1 }}' }">

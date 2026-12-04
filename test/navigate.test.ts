@@ -593,6 +593,34 @@ describe('navigate: events', () => {
     expect(document.querySelector('main')!.textContent).toBe('Home');
   });
 
+  // a scroll position y, even 0, is what marks a history traversal; an entry
+  // the plugin never saved one on is still a traversal
+  test('back to an entry with no saved state cannot be cancelled either', async () => {
+    replies['/'] = {
+      body: page('Home', '<a href="/two">Two</a><main>Home</main>'),
+    };
+    replies['/two'] = {
+      body: page('Two', '<a href="/">Home</a><main>Two</main>'),
+    };
+    await start('<a href="/two">Two</a><main>Home</main>');
+    click(document.querySelector('a')!);
+    await settle();
+    const seen: boolean[] = [];
+    const cancel = (e: Event) => {
+      seen.push(e.cancelable);
+      e.preventDefault();
+    };
+    document.addEventListener('navigate:before', cancel);
+
+    history.replaceState(null, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    await settle();
+    document.removeEventListener('navigate:before', cancel);
+
+    expect(seen).toEqual([false]);
+    expect(document.querySelector('main')!.textContent).toBe('Home');
+  });
+
   test('navigate:before can cancel; navigate:after reports the URL', async () => {
     replies['/two'] = { body: page('Two', '<main>Two</main>') };
     await start('<a href="/two">Two</a><main></main>');
