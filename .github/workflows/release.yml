@@ -50,7 +50,7 @@ jobs:
       # Bumped on its own, deliberately, never alongside other actions: this
       # action is the release path and nothing in CI exercises it, so a break
       # only shows up at the moment a release is being cut.
-      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         id: release
         with:
           # deliberately no `|| secrets.GITHUB_TOKEN` fallback: that would
